@@ -3,6 +3,7 @@ import {
   ConflictException,
   UnauthorizedException,
   NotFoundException,
+  BadRequestException,
   Logger,
   InternalServerErrorException,
 } from '@nestjs/common';
@@ -16,6 +17,7 @@ import { User } from '../users/entities/user.entity';
 import { Tag } from '../tags/entities/tag.entity';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { CompleteGoogleOnboardingDto } from './dto/complete-google-onboarding.dto';
 
 @Injectable()
 export class AuthService {
@@ -138,7 +140,6 @@ export class AuthService {
       where: { email },
       relations: ['tags'],
     });
-
     if (!user) {
       const fullName = payload.name?.trim() || '';
       const prenom = (payload.given_name?.trim() || fullName.split(/\s+/)[0] || 'Utilisateur')
@@ -174,7 +175,33 @@ export class AuthService {
     return {
       access_token: token,
       user: this.sanitizeUser(user),
+      requiresOnboarding: !user.tags?.length,
     };
+  }
+
+  async completeGoogleOnboarding(
+    userId: number,
+    dto: CompleteGoogleOnboardingDto,
+  ) {
+    const user = await this.userRepository.findOne({
+      where: { id_utilisateur: userId },
+      relations: ['tags'],
+    });
+
+    if (!user) {
+      throw new NotFoundException('Utilisateur introuvable');
+    }
+
+    const tagIds = [...new Set(dto.tag_ids)];
+    const tags = await this.tagRepository.findBy({ id_tag: In(tagIds) });
+
+    if (tags.length !== tagIds.length) {
+      throw new BadRequestException('Un ou plusieurs centres d’intérêt sont invalides.');
+    }
+
+    user.prenom = dto.prenom.trim();
+    user.tags = tags;
+    return this.sanitizeUser(await this.userRepository.save(user));
   }
 
   async getProfile(userId: number) {

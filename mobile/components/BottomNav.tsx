@@ -34,6 +34,13 @@ const TABS: TabItem[] = [
     route: '/(tabs)/create',
   },
   {
+    name: 'map',
+    label: 'Carte',
+    icon: 'map-outline',
+    iconActive: 'map',
+    route: '/(tabs)/map',
+  },
+  {
     name: 'events',
     label: 'Événements',
     icon: 'calendar-outline',

@@ -7,11 +7,14 @@ import {
   ActivityIndicator,
   ScrollView,
   Platform,
+  Image,
+  TextInput,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../../store/authStore';
 import { eventsService } from '../../services/events.service';
+import { Colors, Spacing, Typography, Radius, Shadows } from '../../constants/theme';
 
 interface TagItem {
   id_tag: number;
@@ -40,15 +43,24 @@ export default function OnboardingScreen() {
     prenom?: string;
     nom?: string;
     pseudo?: string;
-    email: string;
-    password: string;
+    email?: string;
+    password?: string;
     bio?: string;
+    mode?: string;
   }>();
 
-  const { register, isLoading, error, clearError } = useAuthStore();
+  const {
+    register,
+    completeGoogleOnboarding,
+    user,
+    isLoading,
+    error,
+    clearError,
+  } = useAuthStore();
 
   const [availableTags, setAvailableTags] = useState<TagItem[]>(DEFAULT_TAGS);
-  const [selectedTagIds, setSelectedTagIds] = useState<number[]>([2, 4]); // par défaut quelques-uns sélectionnés
+  const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
+  const [displayName, setDisplayName] = useState(user?.prenom || params.prenom || '');
   const [localError, setLocalError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -76,22 +88,31 @@ export default function OnboardingScreen() {
     setLocalError(null);
     clearError();
 
+    const trimmedDisplayName = displayName.trim();
+    if (trimmedDisplayName.length < 2 || trimmedDisplayName.length > 50) {
+      setLocalError('Le prénom affiché doit contenir entre 2 et 50 caractères.');
+      return;
+    }
+
     if (selectedTagIds.length === 0) {
       setLocalError('Veuillez sélectionner au moins un centre d’intérêt.');
       return;
     }
 
     try {
-      const userPrenom = params.prenom || params.nom || params.pseudo || 'Utilisateur';
-      await register({
-        prenom: userPrenom,
-        nom: userPrenom,
-        pseudo: userPrenom,
-        email: params.email || '',
-        mot_de_passe: params.password || '',
-        bio: params.bio,
-        tag_ids: selectedTagIds,
-      });
+      if (params.mode === 'google') {
+        await completeGoogleOnboarding(trimmedDisplayName, selectedTagIds);
+      } else {
+        await register({
+          prenom: trimmedDisplayName,
+          nom: params.nom || trimmedDisplayName,
+          pseudo: params.pseudo || trimmedDisplayName,
+          email: params.email || '',
+          mot_de_passe: params.password || '',
+          bio: params.bio,
+          tag_ids: selectedTagIds,
+        });
+      }
 
       // Redirection vers le flux de swipe
       router.replace('/(tabs)/swipe');
@@ -108,21 +129,48 @@ export default function OnboardingScreen() {
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={24} color="#FFF" />
+            <Ionicons name="arrow-back" size={22} color={Colors.encre} />
           </TouchableOpacity>
-          <Text style={styles.stepBadge}>Étape 2 sur 2</Text>
-          <Text style={styles.title}>Vos Centres d'Intérêt</Text>
-          <Text style={styles.subtitle}>
-            Sélectionnez les activités qui vous plaisent pour recevoir des suggestions adaptées à vos goûts !
-          </Text>
+          <View style={styles.brandHeader}>
+            <View style={styles.logoContainer}>
+              <Image
+                source={require('../../assets/images/logo.png')}
+                style={styles.logo}
+                resizeMode="contain"
+                accessibilityLabel="Logo Tempize"
+              />
+            </View>
+            <Text style={styles.stepBadge}>Étape 2 sur 2</Text>
+            <Text style={styles.title}>Personnalisez votre profil</Text>
+            <Text style={styles.subtitle}>
+              Choisissez le prénom affiché sur votre profil et les activités qui vous plaisent.
+            </Text>
+          </View>
         </View>
 
         {displayError && (
           <View style={styles.errorBox}>
-            <Ionicons name="alert-circle" size={18} color="#EF476F" />
+            <Ionicons name="alert-circle" size={18} color={Colors.erreur} />
             <Text style={styles.errorText}>{displayError}</Text>
           </View>
         )}
+
+        <View style={styles.nameInputGroup}>
+          <Text style={styles.nameInputLabel}>Prénom affiché</Text>
+          <TextInput
+            style={styles.nameInput}
+            value={displayName}
+            onChangeText={(value) => {
+              setDisplayName(value);
+              if (localError) setLocalError(null);
+            }}
+            placeholder="Ex. Alex"
+            autoCapitalize="words"
+            autoCorrect={false}
+            maxLength={50}
+            accessibilityLabel="Prénom affiché sur le profil"
+          />
+        </View>
 
         {/* Grille de Chips / Tags */}
         <View style={styles.tagsGrid}>
@@ -136,7 +184,7 @@ export default function OnboardingScreen() {
                 activeOpacity={0.7}
               >
                 {isSelected && (
-                  <Ionicons name="checkmark" size={16} color="#FFF" style={styles.checkIcon} />
+                  <Ionicons name="checkmark" size={16} color={Colors.white} style={styles.checkIcon} />
                 )}
                 <Text style={[styles.tagText, isSelected && styles.selectedTagText]}>
                   #{tag.libelle}
@@ -154,11 +202,11 @@ export default function OnboardingScreen() {
             disabled={isLoading}
           >
             {isLoading ? (
-              <ActivityIndicator color="#FFF" />
+              <ActivityIndicator color={Colors.white} />
             ) : (
               <>
                 <Text style={styles.finishButtonText}>Finaliser mon inscription</Text>
-                <Ionicons name="arrow-forward" size={18} color="#FFF" />
+                <Ionicons name="arrow-forward" size={18} color={Colors.white} />
               </>
             )}
           </TouchableOpacity>
@@ -175,119 +223,157 @@ export default function OnboardingScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#121212',
+    backgroundColor: Colors.light.background,
   },
   scrollContent: {
     flexGrow: 1,
-    padding: 24,
+    paddingHorizontal: Spacing.lg,
     paddingTop: Platform.OS === 'ios' ? 54 : 32,
+    paddingBottom: Spacing.xl,
     justifyContent: 'space-between',
   },
   header: {
-    marginBottom: 20,
+    marginBottom: Spacing.lg,
+  },
+  nameInputGroup: {
+    gap: Spacing.xs,
+  },
+  nameInputLabel: {
+    color: Colors.encre,
+    fontSize: Typography.meta,
+    fontWeight: Typography.medium,
+  },
+  nameInput: {
+    height: 50,
+    paddingHorizontal: Spacing.md,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.contour,
+    backgroundColor: Colors.light.surface,
+    color: Colors.encre,
+    fontSize: Typography.body,
   },
   backButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#1E1E1E',
+    backgroundColor: Colors.light.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: Colors.contour,
+    marginBottom: Spacing.md,
+  },
+  brandHeader: {
+    alignItems: 'center',
+  },
+  logoContainer: {
+    width: 70,
+    height: 70,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.md,
+  },
+  logo: {
+    width: 90,
+    height: 90,
   },
   stepBadge: {
-    color: '#FFD166',
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1,
+    color: Colors.prune,
+    fontSize: Typography.meta,
+    fontWeight: Typography.bold,
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
-    marginBottom: 4,
+    marginBottom: Spacing.xs,
   },
   title: {
-    fontSize: 26,
-    fontWeight: '800',
-    color: '#FFFFFF',
+    fontSize: Typography.screenTitle,
+    fontWeight: Typography.bold,
+    color: Colors.prune,
+    textAlign: 'center',
   },
   subtitle: {
-    fontSize: 14,
-    color: '#888888',
-    marginTop: 6,
-    lineHeight: 20,
+    fontSize: Typography.body,
+    color: Colors.secondaire,
+    marginTop: Spacing.xs,
+    lineHeight: 21,
+    textAlign: 'center',
   },
   errorBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(239, 71, 111, 0.15)',
+    gap: Spacing.sm,
+    backgroundColor: `${Colors.erreur}10`,
     borderWidth: 1,
-    borderColor: '#EF476F',
-    padding: 12,
-    borderRadius: 12,
-    marginBottom: 16,
+    borderColor: `${Colors.erreur}40`,
+    padding: Spacing.md,
+    borderRadius: Radius.md,
+    marginBottom: Spacing.md,
   },
   errorText: {
-    color: '#EF476F',
-    fontSize: 13,
+    color: Colors.erreur,
+    fontSize: Typography.meta,
     flex: 1,
   },
   tagsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
-    marginVertical: 12,
+    gap: Spacing.sm,
+    marginVertical: Spacing.md,
   },
   tagChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E1E1E',
+    backgroundColor: Colors.light.surface,
     borderWidth: 1,
-    borderColor: '#333333',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 20,
+    borderColor: Colors.contour,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: Radius.pill,
   },
   selectedTagChip: {
-    backgroundColor: '#FF4D67',
-    borderColor: '#FF4D67',
+    backgroundColor: Colors.prune,
+    borderColor: Colors.prune,
   },
   checkIcon: {
-    marginRight: 6,
+    marginRight: Spacing.xs,
   },
   tagText: {
-    color: '#DDD',
-    fontSize: 14,
-    fontWeight: '600',
+    color: Colors.encre,
+    fontSize: Typography.body,
+    fontWeight: Typography.medium,
   },
   selectedTagText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
+    color: Colors.white,
+    fontWeight: Typography.bold,
   },
   footer: {
-    gap: 12,
-    marginTop: 24,
+    gap: Spacing.md,
+    marginTop: Spacing.lg,
     alignItems: 'center',
   },
   finishButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    backgroundColor: '#FF4D67',
-    height: 50,
+    gap: Spacing.sm,
+    backgroundColor: Colors.prune,
+    height: 54,
     width: '100%',
-    borderRadius: 14,
+    borderRadius: Radius.md,
+    ...Shadows.subtle,
   },
   disabledButton: {
     opacity: 0.6,
   },
   finishButtonText: {
-    color: '#FFF',
-    fontSize: 15,
-    fontWeight: '700',
+    color: Colors.white,
+    fontSize: Typography.action,
+    fontWeight: Typography.bold,
   },
   hintText: {
-    color: '#666',
-    fontSize: 12,
+    color: Colors.secondaire,
+    fontSize: Typography.meta,
     textAlign: 'center',
   },
 });

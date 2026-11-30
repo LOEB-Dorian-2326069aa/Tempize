@@ -9,11 +9,13 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Image,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Google from 'expo-auth-session/providers/google';
 import { useAuthStore } from '../../store/authStore';
+import { Colors, Spacing, Typography, Radius, Shadows } from '../../constants/theme';
 
 const googleWebClientId =
   process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ||
@@ -65,7 +67,13 @@ export default function LoginScreen() {
       }
 
       googleLogin(idToken)
-        .then(() => router.replace('/(tabs)/swipe'))
+        .then((requiresOnboarding) => {
+          router.replace(
+            requiresOnboarding
+              ? { pathname: '/(auth)/onboarding', params: { mode: 'google' } }
+              : '/(tabs)/swipe',
+          );
+        })
         .catch((err: Error) => {
           setLocalError(err.message || 'La connexion Google a échoué.');
         })
@@ -144,8 +152,13 @@ export default function LoginScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Logo / Header */}
         <View style={styles.header}>
-          <View style={styles.logoCircle}>
-            <Ionicons name="flame" size={40} color="#FF4D67" />
+          <View style={styles.logoContainer}>
+            <Image
+              source={require('../../assets/images/logo.png')}
+              style={styles.logo}
+              resizeMode="contain"
+              accessibilityLabel="Logo Tempize"
+            />
           </View>
           <Text style={styles.title}>Tempize</Text>
           <Text style={styles.subtitle}>
@@ -157,7 +170,7 @@ export default function LoginScreen() {
         <View style={styles.form}>
           {displayError && (
             <View style={styles.errorBox}>
-              <Ionicons name="alert-circle" size={18} color="#EF476F" />
+              <Ionicons name="alert-circle" size={18} color={Colors.erreur} />
               <Text style={styles.errorText}>{displayError}</Text>
             </View>
           )}
@@ -166,11 +179,11 @@ export default function LoginScreen() {
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Email</Text>
             <View style={styles.inputWrapper}>
-              <Ionicons name="mail-outline" size={20} color="#888" style={styles.inputIcon} />
+              <Ionicons name="mail-outline" size={20} color={Colors.secondaire} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
                 placeholder="ex: lucas@example.com"
-                placeholderTextColor="#666"
+                placeholderTextColor={Colors.secondaire}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 value={email}
@@ -186,11 +199,11 @@ export default function LoginScreen() {
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Mot de passe</Text>
             <View style={styles.inputWrapper}>
-              <Ionicons name="lock-closed-outline" size={20} color="#888" style={styles.inputIcon} />
+              <Ionicons name="lock-closed-outline" size={20} color={Colors.secondaire} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
                 placeholder="••••••••"
-                placeholderTextColor="#666"
+                placeholderTextColor={Colors.secondaire}
                 secureTextEntry={!showPassword}
                 value={password}
                 onChangeText={(text) => {
@@ -205,7 +218,7 @@ export default function LoginScreen() {
                 <Ionicons
                   name={showPassword ? 'eye-off-outline' : 'eye-outline'}
                   size={20}
-                  color="#888"
+                  color={Colors.secondaire}
                 />
               </TouchableOpacity>
             </View>
@@ -218,7 +231,7 @@ export default function LoginScreen() {
             disabled={isLoading || googleLoading}
           >
             {isLoading ? (
-              <ActivityIndicator color="#FFF" />
+              <ActivityIndicator color={Colors.white} />
             ) : (
               <Text style={styles.primaryButtonText}>Se connecter</Text>
             )}
@@ -236,10 +249,10 @@ export default function LoginScreen() {
             disabled={isLoading || googleLoading}
           >
             {googleLoading ? (
-              <ActivityIndicator color="#FFF" />
+              <ActivityIndicator color={Colors.prune} />
             ) : (
               <>
-                <Ionicons name="logo-google" size={18} color="#FFF" />
+                <Ionicons name="logo-google" size={18} color={Colors.prune} />
                 <Text style={styles.googleButtonText}>Continuer avec Google</Text>
               </>
             )}
@@ -261,158 +274,160 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#121212',
+    backgroundColor: Colors.light.background,
   },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: 24,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.xl,
   },
   header: {
     alignItems: 'center',
-    marginBottom: 32,
+    marginBottom: Spacing.xl,
   },
-  logoCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: '#1E1E1E',
+  logoContainer: {
+    width: 96,
+    height: 96,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: '#FF4D67',
-    marginBottom: 12,
+    marginBottom: Spacing.md,
+  },
+  logo: {
+    width: 150,
+    height: 150,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    letterSpacing: 1,
+    fontSize: Typography.screenTitle,
+    fontWeight: Typography.bold,
+    color: Colors.prune,
+    letterSpacing: -0.5,
   },
   subtitle: {
-    fontSize: 14,
-    color: '#888888',
+    fontSize: Typography.body,
+    color: Colors.secondaire,
     textAlign: 'center',
-    marginTop: 6,
+    marginTop: Spacing.xs,
     maxWidth: 280,
-    lineHeight: 20,
+    lineHeight: 21,
   },
   form: {
-    gap: 16,
+    gap: Spacing.md,
   },
   errorBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(239, 71, 111, 0.15)',
+    gap: Spacing.sm,
+    backgroundColor: `${Colors.erreur}10`,
     borderWidth: 1,
-    borderColor: '#EF476F',
-    padding: 12,
-    borderRadius: 12,
+    borderColor: `${Colors.erreur}40`,
+    padding: Spacing.md,
+    borderRadius: Radius.md,
   },
   errorText: {
-    color: '#EF476F',
-    fontSize: 13,
+    color: Colors.erreur,
+    fontSize: Typography.meta,
     flex: 1,
   },
   inputGroup: {
-    gap: 6,
+    gap: Spacing.xs,
   },
   label: {
-    color: '#DDD',
-    fontSize: 13,
-    fontWeight: '600',
+    color: Colors.encre,
+    fontSize: Typography.meta,
+    fontWeight: Typography.medium,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E1E1E',
-    borderRadius: 12,
+    backgroundColor: Colors.light.surface,
+    borderRadius: Radius.md,
     borderWidth: 1,
-    borderColor: '#2D2D2D',
-    paddingHorizontal: 12,
-    height: 48,
+    borderColor: Colors.contour,
+    paddingHorizontal: Spacing.md,
+    height: 54,
   },
   inputIcon: {
-    marginRight: 8,
+    marginRight: Spacing.sm,
   },
   input: {
     flex: 1,
-    color: '#FFF',
-    fontSize: 15,
+    color: Colors.encre,
+    fontSize: Typography.body,
   },
   eyeIcon: {
-    padding: 6,
+    padding: Spacing.xs,
   },
   primaryButton: {
-    backgroundColor: '#FF4D67',
-    height: 48,
-    borderRadius: 12,
+    backgroundColor: Colors.prune,
+    height: 54,
+    borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 8,
+    marginTop: Spacing.xs,
+    ...Shadows.subtle,
   },
   disabledButton: {
     opacity: 0.6,
   },
   primaryButtonText: {
-    color: '#FFF',
-    fontSize: 15,
-    fontWeight: '700',
+    color: Colors.white,
+    fontSize: Typography.action,
+    fontWeight: Typography.bold,
   },
   separator: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    marginVertical: 2,
+    gap: Spacing.md,
+    marginVertical: Spacing.xs,
   },
   separatorLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#333',
+    backgroundColor: Colors.contour,
   },
   separatorText: {
-    color: '#888',
-    fontSize: 13,
+    color: Colors.secondaire,
+    fontSize: Typography.meta,
   },
   googleButton: {
-    height: 48,
-    borderRadius: 12,
+    height: 54,
+    borderRadius: Radius.md,
     borderWidth: 1,
-    borderColor: '#444',
-    backgroundColor: '#1E1E1E',
+    borderColor: Colors.contour,
+    backgroundColor: Colors.light.surface,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
+    gap: Spacing.sm,
   },
   googleButtonText: {
-    color: '#FFF',
-    fontSize: 15,
-    fontWeight: '600',
+    color: Colors.encre,
+    fontSize: Typography.action,
+    fontWeight: Typography.medium,
   },
   footerRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 8,
+    marginTop: Spacing.sm,
   },
   footerText: {
-    color: '#888',
-    fontSize: 14,
+    color: Colors.secondaire,
+    fontSize: Typography.body,
   },
   linkText: {
-    color: '#FF4D67',
-    fontSize: 14,
-    fontWeight: '700',
+    color: Colors.prune,
+    fontSize: Typography.body,
+    fontWeight: Typography.bold,
   },
   skipButton: {
     alignItems: 'center',
-    marginTop: 16,
+    marginTop: Spacing.md,
     paddingVertical: 8,
   },
   skipText: {
-    color: '#666',
-    fontSize: 13,
+    color: Colors.secondaire,
+    fontSize: Typography.meta,
   },
 });

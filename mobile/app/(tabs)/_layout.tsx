@@ -2,7 +2,7 @@ import { Tabs } from 'expo-router';
 import { styles } from '../../styles/tabs/tabs-layout.styles';
 
 /**
- * Layout des onglets — Expo Router Tabs avec tabBar native cachée.
+ * Layout des onglets — Expo Rou  ter Tabs avec tabBar native cachée.
  * Chaque écran déclare son propre <BottomNav /> pour la navigation.
  * Les écrans sont déclarés ici pour qu'Expo Router les connaisse.
  */

@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   Dimensions,
   TouchableOpacity,
+  ScrollView,
+  Image,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Gesture,
   GestureDetector,
@@ -18,6 +20,10 @@ import Animated, {
   runOnJS,
 } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
+import AppHeader from '../../components/AppHeader';
+import BottomNav from '../../components/BottomNav';
+import { Colors } from '../../constants/theme';
+import { styles } from '../../styles/tabs/swipe.styles';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.3;
@@ -26,47 +32,75 @@ interface EventItem {
   id: number;
   titre: string;
   tags: string[];
+  categorie: string;
   distance: string;
   placesRestantes: number;
+  placesTotal: number;
   date: string;
+  lieu: string;
   organisateur: string;
   typeAcces: 'public' | 'sur_validation';
+  gratuit: boolean;
 }
 
 const INITIAL_EVENTS: EventItem[] = [
   {
     id: 1,
-    titre: 'Soirée Jeux de Société & Cocktails 🎲',
-    tags: ['Jeux de société', 'Bar', 'Rencontres'],
+    titre: 'Pique-nique au canal',
+    tags: ['Plein air', 'Gratuit'],
+    categorie: 'PLEIN AIR',
     distance: '1.2 km',
     placesRestantes: 4,
-    date: 'Ce soir • 19h30',
-    organisateur: 'Lucas M.',
+    placesTotal: 12,
+    date: 'SAM. 14 JUIN · 18:30',
+    lieu: 'Canal Saint-Martin, Paris 10e',
+    organisateur: 'Léa Martin',
     typeAcces: 'public',
+    gratuit: true,
   },
   {
     id: 2,
-    titre: 'Session Running Parc de la Tête d’Or 🏃',
-    tags: ['Sport', 'Running', 'Plein air'],
-    distance: '2.5 km',
-    placesRestantes: 8,
-    date: 'Demain • 10h00',
-    organisateur: 'Camille D.',
+    titre: 'Café & nouvelles têtes',
+    tags: ['Culture', 'Gratuit'],
+    categorie: 'CULTURE',
+    distance: '0.8 km',
+    placesRestantes: 6,
+    placesTotal: 10,
+    date: 'DIM. 15 JUIN · 10:30',
+    lieu: 'Café des Arts, Paris 11e',
+    organisateur: 'Marie D.',
     typeAcces: 'public',
+    gratuit: true,
   },
   {
     id: 3,
-    titre: 'Jam Session Musique Acoustique 🎸',
-    tags: ['Musique', 'Concert', 'Art'],
-    distance: '3.1 km',
-    placesRestantes: 2,
-    date: 'Vendredi • 20h30',
-    organisateur: 'Alexandre P.',
-    typeAcces: 'sur_validation',
+    titre: 'Session Running Parc',
+    tags: ['Sport', 'Plein air'],
+    categorie: 'SPORT',
+    distance: '2.5 km',
+    placesRestantes: 8,
+    placesTotal: 15,
+    date: 'LUN. 16 JUIN · 07:00',
+    lieu: 'Parc de la Villette, Paris 19e',
+    organisateur: 'Camille R.',
+    typeAcces: 'public',
+    gratuit: true,
   },
 ];
 
+const FilterPill = ({ label, active = false }: { label: string; active?: boolean }) => (
+  <TouchableOpacity
+    style={[styles.filterPill, active && styles.filterPillActive]}
+    activeOpacity={0.75}
+  >
+    <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>
+      {label}
+    </Text>
+  </TouchableOpacity>
+);
+
 export default function SwipeScreen() {
+  const insets = useSafeAreaInsets();
   const [events, setEvents] = useState<EventItem[]>(INITIAL_EVENTS);
   const [lastSwiped, setLastSwiped] = useState<EventItem | null>(null);
 
@@ -85,7 +119,7 @@ export default function SwipeScreen() {
   const panGesture = Gesture.Pan()
     .onUpdate((e) => {
       translateX.value = e.translationX;
-      translateY.value = e.translationY;
+      translateY.value = e.translationY * 0.3;
     })
     .onEnd((e) => {
       if (e.translationX > SWIPE_THRESHOLD) {
@@ -106,9 +140,8 @@ export default function SwipeScreen() {
     const rotate = interpolate(
       translateX.value,
       [-SCREEN_WIDTH / 2, 0, SCREEN_WIDTH / 2],
-      [-10, 0, 10],
+      [-8, 0, 8],
     );
-
     return {
       transform: [
         { translateX: translateX.value },
@@ -118,14 +151,22 @@ export default function SwipeScreen() {
     };
   });
 
-  const likeBadgeStyle = useAnimatedStyle(() => {
-    const opacity = interpolate(translateX.value, [20, SWIPE_THRESHOLD], [0, 1]);
-    return { opacity };
+  const participerBadgeStyle = useAnimatedStyle(() => {
+    const opacity = interpolate(translateX.value, [15, SWIPE_THRESHOLD * 0.75], [0, 1]);
+    const scale = interpolate(translateX.value, [0, SWIPE_THRESHOLD], [0.85, 1.05]);
+    return {
+      opacity,
+      transform: [{ rotate: '-8deg' }, { scale }],
+    };
   });
 
-  const passBadgeStyle = useAnimatedStyle(() => {
-    const opacity = interpolate(translateX.value, [-SWIPE_THRESHOLD, -20], [1, 0]);
-    return { opacity };
+  const passerBadgeStyle = useAnimatedStyle(() => {
+    const opacity = interpolate(translateX.value, [-SWIPE_THRESHOLD * 0.75, -15], [1, 0]);
+    const scale = interpolate(translateX.value, [-SWIPE_THRESHOLD, 0], [1.05, 0.85]);
+    return {
+      opacity,
+      transform: [{ rotate: '8deg' }, { scale }],
+    };
   });
 
   const handleRewind = () => {
@@ -136,284 +177,153 @@ export default function SwipeScreen() {
   };
 
   const currentEvent = events[0];
+  const nextEvent = events[1];
 
   return (
-    <View style={styles.container}>
-      {currentEvent ? (
-        <View style={styles.deckContainer}>
-          <GestureDetector gesture={panGesture}>
-            <Animated.View style={[styles.card, animatedCardStyle]}>
-              {/* Badge PASS */}
-              <Animated.View style={[styles.badge, styles.passBadge, passBadgeStyle]}>
-                <Text style={styles.passText}>PASSER</Text>
-              </Animated.View>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      {/* Header avec logo */}
+      <AppHeader showLogo city="Paris" />
 
-              {/* Badge PARTICIPER */}
-              <Animated.View style={[styles.badge, styles.likeBadge, likeBadgeStyle]}>
-                <Text style={styles.likeText}>PARTICIPER</Text>
-              </Animated.View>
+      {/* Titre + sous-titre */}
+      <View style={styles.heroSection}>
+        <Text style={styles.heroTitle}>Moins de scroll.{'\n'}Plus de rencontres.</Text>
+        <Text style={styles.heroSub}>Ton prochain bon moment est juste ici.</Text>
+      </View>
 
-              {/* Card Content */}
-              <View style={styles.cardHeader}>
-                <View style={styles.typeBadge}>
-                  <Text style={styles.typeText}>
-                    {currentEvent.typeAcces === 'public' ? '🔓 Accès Libre' : '⏳ Sur Validation'}
-                  </Text>
-                </View>
-                <View style={styles.distanceBadge}>
-                  <Ionicons name="location-sharp" size={14} color="#FFF" />
-                  <Text style={styles.distanceText}>{currentEvent.distance}</Text>
-                </View>
+      {/* Filtres */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.filtersScroll}
+        contentContainerStyle={styles.filtersContent}
+      >
+        <FilterPill label="⚙ Filtres · 2" active />
+        <FilterPill label="Ce week-end" />
+        <FilterPill label="À 5 km" />
+      </ScrollView>
+      <TouchableOpacity style={styles.locationRow}>
+        <Ionicons name="locate-outline" size={14} color={Colors.secondaire} />
+        <Text style={styles.locationText}>Rayon &amp; localisation</Text>
+      </TouchableOpacity>
+
+      {/* Deck de cartes */}
+      <View style={styles.deckWrapper}>
+        {events.length === 0 ? (
+          <View style={styles.emptyContainer}>
+            <Ionicons name="checkmark-circle-outline" size={64} color={Colors.contour} />
+            <Text style={styles.emptyTitle}>Plus d'événements</Text>
+            <Text style={styles.emptySubtitle}>
+              Revenez plus tard ou élargissez votre rayon de recherche.
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.cardContainer}>
+            {/* Carte suivante (dessous) */}
+            {nextEvent && (
+              <View style={styles.cardBehind}>
+                <View style={styles.cardImagePlaceholder} />
               </View>
+            )}
 
-              <View style={styles.cardBody}>
-                <Text style={styles.title}>{currentEvent.titre}</Text>
-                <Text style={styles.dateText}>📅 {currentEvent.date}</Text>
-                <Text style={styles.organizerText}>Organisé par {currentEvent.organisateur}</Text>
+            {/* Carte principale */}
+            <GestureDetector gesture={panGesture}>
+              <Animated.View style={[styles.card, animatedCardStyle]}>
+                {/* Overlay central de feedback de swipe */}
+                <View style={styles.centerBadgeOverlay} pointerEvents="none">
+                  {/* Coeur (swipe droite - Participer) */}
+                  <Animated.View style={[styles.centerIconCircle, styles.centerHeartCircle, participerBadgeStyle]}>
+                    <Ionicons name="heart" size={38} color={Colors.prune} />
+                  </Animated.View>
 
-                <View style={styles.tagsContainer}>
-                  {currentEvent.tags.map((tag, i) => (
-                    <View key={i} style={styles.tagPill}>
-                      <Text style={styles.tagText}>#{tag}</Text>
+                  {/* Croix (swipe gauche - Passer) */}
+                  <Animated.View style={[styles.centerIconCircle, styles.centerCrossCircle, passerBadgeStyle]}>
+                    <Ionicons name="close" size={40} color={Colors.secondaire} />
+                  </Animated.View>
+                </View>
+
+                {/* Image placeholder */}
+                <View style={styles.cardImage}>
+                  <View style={styles.categorieTag}>
+                    <Text style={styles.categorieText}>{currentEvent.categorie}</Text>
+                    {currentEvent.gratuit && (
+                      <Text style={styles.categorieText}> · GRATUIT</Text>
+                    )}
+                  </View>
+                  <View style={styles.distancePill}>
+                    <Ionicons name="navigate" size={11} color={Colors.white} />
+                    <Text style={styles.distanceText}>{currentEvent.distance}</Text>
+                  </View>
+                </View>
+
+                {/* Infos de la carte */}
+                <View style={styles.cardBody}>
+                  <View>
+                    <Text style={styles.cardDate}>{currentEvent.date}</Text>
+                    <Text style={styles.cardTitle}>{currentEvent.titre}</Text>
+                    <Text style={styles.cardLieu}>{currentEvent.lieu}</Text>
+                  </View>
+
+                  <View style={styles.cardFooter}>
+                    <View style={styles.avatarRow}>
+                      {[0, 1, 2].map((i) => (
+                        <View key={i} style={[styles.avatar, i > 0 ? styles.avatarOverlapped : styles.avatarFirst]}>
+                          <Ionicons name="person" size={12} color={Colors.secondaire} />
+                        </View>
+                      ))}
                     </View>
-                  ))}
+                    <Text style={styles.inscritsText}>
+                      {currentEvent.placesTotal - currentEvent.placesRestantes} inscrits · {currentEvent.placesRestantes} places libres
+                    </Text>
+                  </View>
                 </View>
-              </View>
+              </Animated.View>
+            </GestureDetector>
+          </View>
+        )}
+      </View>
 
-              <View style={styles.cardFooter}>
-                <Ionicons name="people" size={18} color="#FFD166" />
-                <Text style={styles.spotsText}>
-                  {currentEvent.placesRestantes} places restantes
-                </Text>
-              </View>
-            </Animated.View>
-          </GestureDetector>
-        </View>
-      ) : (
-        <View style={styles.emptyContainer}>
-          <Ionicons name="sparkles" size={64} color="#FF4D67" />
-          <Text style={styles.emptyTitle}>Plus d'événements à proximité !</Text>
-          <Text style={styles.emptySubtitle}>
-            Revenez plus tard ou élargissez votre rayon de recherche.
-          </Text>
+      {/* Boutons d'action */}
+      {events.length > 0 && (
+        <View style={styles.actions}>
+          <TouchableOpacity
+            style={styles.btnPasser}
+            onPress={() => handleSwipeComplete('left')}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="close" size={20} color={Colors.secondaire} />
+            <Text style={styles.btnPasserText}>Passer</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.btnParticiper}
+            onPress={() => handleSwipeComplete('right')}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="heart" size={20} color={Colors.white} />
+            <Text style={styles.btnParticiperText}>Participer</Text>
+          </TouchableOpacity>
         </View>
       )}
 
-      {/* Action Buttons */}
-      <View style={styles.controlsContainer}>
-        <TouchableOpacity
-          style={[styles.actionButton, styles.rewindButton, !lastSwiped && styles.disabledButton]}
-          disabled={!lastSwiped}
-          onPress={handleRewind}
-        >
-          <Ionicons name="arrow-undo" size={24} color={lastSwiped ? '#FFD166' : '#555'} />
-        </TouchableOpacity>
+      {/* Rewind */}
+      <TouchableOpacity
+        style={[styles.rewindRow, !lastSwiped && styles.rewindDisabled]}
+        onPress={handleRewind}
+        disabled={!lastSwiped}
+      >
+        <Ionicons name="refresh" size={16} color={lastSwiped ? Colors.prune : Colors.contour} />
+        <Text style={[styles.rewindText, !lastSwiped && styles.rewindTextDisabled]}>
+          Rewind verrouillé · <Text style={styles.rewindLink}>Découvrir Premium</Text>
+        </Text>
+      </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.actionButton, styles.dislikeButton]}
-          onPress={() => handleSwipeComplete('left')}
-        >
-          <Ionicons name="close" size={32} color="#EF476F" />
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.actionButton, styles.likeButton]}
-          onPress={() => handleSwipeComplete('right')}
-        >
-          <Ionicons name="heart" size={32} color="#06D6A0" />
-        </TouchableOpacity>
+      {/* Hint swipe */}
+      <View style={styles.hintRow}>
+        <Text style={styles.hintText}>← Glisse pour passer</Text>
+        <Text style={styles.hintText}>Glisse pour participer →</Text>
       </View>
+
+      <BottomNav />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#121212',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 20,
-  },
-  deckContainer: {
-    flex: 1,
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  card: {
-    width: SCREEN_WIDTH * 0.9,
-    height: '85%',
-    backgroundColor: '#1E1E1E',
-    borderRadius: 24,
-    padding: 24,
-    justifyContent: 'space-between',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.44,
-    shadowRadius: 10.32,
-    elevation: 16,
-    borderWidth: 1,
-    borderColor: '#2A2A2A',
-  },
-  badge: {
-    position: 'absolute',
-    top: 24,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 12,
-    borderWidth: 2,
-    zIndex: 10,
-  },
-  passBadge: {
-    right: 24,
-    borderColor: '#EF476F',
-    backgroundColor: 'rgba(239, 71, 111, 0.2)',
-  },
-  passText: {
-    color: '#EF476F',
-    fontWeight: '800',
-    fontSize: 16,
-    letterSpacing: 1,
-  },
-  likeBadge: {
-    left: 24,
-    borderColor: '#06D6A0',
-    backgroundColor: 'rgba(6, 214, 160, 0.2)',
-  },
-  likeText: {
-    color: '#06D6A0',
-    fontWeight: '800',
-    fontSize: 16,
-    letterSpacing: 1,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  typeBadge: {
-    backgroundColor: '#2D2D2D',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-  },
-  typeText: {
-    color: '#DDD',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  distanceBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FF4D67',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 20,
-    gap: 4,
-  },
-  distanceText: {
-    color: '#FFF',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  cardBody: {
-    gap: 12,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    lineHeight: 30,
-  },
-  dateText: {
-    fontSize: 14,
-    color: '#AAA',
-    fontWeight: '500',
-  },
-  organizerText: {
-    fontSize: 13,
-    color: '#888',
-  },
-  tagsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 8,
-  },
-  tagPill: {
-    backgroundColor: '#2A2A2A',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-  },
-  tagText: {
-    color: '#FFD166',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  cardFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderTopWidth: 1,
-    borderTopColor: '#2A2A2A',
-    paddingTop: 16,
-  },
-  spotsText: {
-    color: '#FFD166',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  emptyContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 32,
-    gap: 16,
-  },
-  emptyTitle: {
-    color: '#FFF',
-    fontSize: 20,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  emptySubtitle: {
-    color: '#888',
-    fontSize: 14,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-  controlsContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 24,
-    width: '100%',
-    paddingBottom: 10,
-  },
-  actionButton: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#1E1E1E',
-    borderWidth: 1,
-    borderColor: '#333',
-  },
-  rewindButton: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-  },
-  dislikeButton: {
-    borderColor: 'rgba(239, 71, 111, 0.4)',
-  },
-  likeButton: {
-    borderColor: 'rgba(6, 214, 160, 0.4)',
-  },
-  disabledButton: {
-    opacity: 0.4,
-  },
-});

@@ -43,8 +43,7 @@ async function startTestNotifications() {
 }
 
 export default function RootLayout() {
-  
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, isHydrated, restoreSession } = useAuthStore();
   const segments = useSegments();
   const router = useRouter();
 
@@ -71,6 +70,12 @@ export default function RootLayout() {
   },[]);
 
   useEffect(() => {
+    void restoreSession();
+  }, [restoreSession]);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+
     const inAuthGroup = segments[0] === '(auth)';
 
     if (!isAuthenticated && !inAuthGroup) {
@@ -80,7 +85,7 @@ export default function RootLayout() {
       // Connecté : accès direct à l'application
       router.replace('/(tabs)/swipe');
     }
-  }, [isAuthenticated, segments]);
+  }, [isAuthenticated, isHydrated, segments, router]);
 
   return (
     <GestureHandlerRootView style={styles.container}>

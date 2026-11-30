@@ -10,27 +10,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Typography } from '../constants/theme';
 
 interface AppHeaderProps {
-  /** Affiche le logo + nom de ville à gauche (mode Découvrir) */
   showLogo?: boolean;
-  /** Titre centré (mode page standard) */
   title?: string;
-  /** Ville affichée à droite du logo */
   city?: string;
-  /** Icône de retour à gauche */
   showBack?: boolean;
   onBack?: () => void;
-  /** Icône action à droite */
   rightIcon?: keyof typeof Ionicons.glyphMap;
   onRightPress?: () => void;
 }
 
-/**
- * AppHeader — composant d'en-tête réutilisable Tempize
- *
- * Deux modes :
- * - showLogo=true  → logo + "tempize" + ville (page Découvrir)
- * - title          → titre centré + optionnel bouton retour
- */
+
 export default function AppHeader({
   showLogo = false,
   title,

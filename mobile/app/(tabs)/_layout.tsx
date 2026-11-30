@@ -1,7 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { Platform } from 'react-native';
-import { Colors, Typography } from '../../constants/theme';
+import { styles } from '../../styles/tabs/tabs-layout.styles';
 
 /**
  * Layout des onglets — Expo Rou  ter Tabs avec tabBar native cachée.
@@ -14,7 +12,7 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         // On cache la tabBar native — BottomNav custom est dans chaque écran
-        tabBarStyle: { display: 'none' },
+        tabBarStyle: styles.hiddenTabBar,
       }}
     >
       <Tabs.Screen

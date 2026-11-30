@@ -1,48 +1,182 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import AppHeader from '../../components/AppHeader';
-import BottomNav from '../../components/BottomNav';
-import { Colors, Spacing, Typography, Radius, Shadows } from '../../constants/theme';
+import React, { useEffect, useRef, useState } from "react";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import * as Location from "expo-location";
+import { WebLeafletMap } from "./WebLeafletMap";
+import BottomNav from "../../components/BottomNav";
+
+type Coordinates = {
+  latitude: number;
+  longitude: number;
+};
+
+type MapEvent = {
+  id: number;
+  title: string;
+  coordinate: Coordinates;
+  categories: string[];
+};
+
+const EVENTS: MapEvent[] = [
+  {
+    id: 1,
+    title: "Soirée jeux",
+    coordinate: { latitude: 42.302503837104595, longitude: 9.158185325721066 },
+    categories: ["Jeux"],
+  },
+  {
+    id: 2,
+    title: "Running",
+    coordinate: { latitude: 48.879, longitude: 2.3836 },
+    categories: ["Sport"],
+  },
+  {
+    id: 3,
+    title: "Aérodrome",
+    coordinate: { latitude: 42.29158540367281, longitude: 9.190024821915165 },
+    categories: ["Voltige"],
+  },
+];
+
+type MapRegion = Coordinates & {
+  latitudeDelta: number;
+  longitudeDelta: number;
+};
+
+// Corte par défaut
+const DEFAULT_REGION: MapRegion = {
+  latitude: 42.309409,
+  longitude: 9.149022,
+  latitudeDelta: 0.08,
+  longitudeDelta: 0.08,
+};
 
 export default function MapScreen() {
+  const mapRef = useRef<any>(null);
+  const [region, setRegion] = useState<MapRegion>(DEFAULT_REGION);
+  const [selectedEvent, setSelectedEvent] = useState<MapEvent | null>(null);
+
+  // Récupère la position de l'utilisateur et centre la carte dessus
+  const centerOnUser = async () => {
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") return;
+
+      const location = await Location.getCurrentPositionAsync({});
+      const nextRegion: MapRegion = {
+        latitude: location.coords.latitude,
+        longitude: location.coords.longitude,
+        latitudeDelta: region.latitudeDelta,
+        longitudeDelta: region.longitudeDelta,
+      };
+
+      setRegion(nextRegion);
+      mapRef.current?.animateToRegion(nextRegion, 500);
+    } catch (error) {
+      console.error("Erreur GPS :", error);
+    }
+  };
+
+  // Retourne uniquement les marqueurs compris dans la zone visible (selon le zoom)
+  const getVisibleEvents = () => {
+    const halfLat = region.latitudeDelta / 2;
+    const halfLng = region.longitudeDelta / 2;
+
+    const minLat = region.latitude - halfLat;
+    const maxLat = region.latitude + halfLat;
+    const minLng = region.longitude - halfLng;
+    const maxLng = region.longitude + halfLng;
+
+    return EVENTS.filter(({ coordinate }) => {
+      const inLat =
+        coordinate.latitude >= minLat && coordinate.latitude <= maxLat;
+      const inLng =
+        coordinate.longitude >= minLng && coordinate.longitude <= maxLng;
+      return inLat && inLng;
+    });
+  };
+
+  // Au démarrage sur mobile, on essaie de centrer sur l'utilisateur
+  useEffect(() => {
+    if (Platform.OS !== "web") {
+      centerOnUser();
+    }
+  }, []);
+
+  const visibleEvents = getVisibleEvents();
+
+  // Carte sur téléphone (iOS / Android)
+  const renderMobileMap = () => {
+    const { default: MapView, Marker } = require("react-native-maps");
+
+    return (
+      <MapView
+        ref={mapRef}
+        style={styles.map}
+        initialRegion={DEFAULT_REGION}
+        showsUserLocation
+        showsMyLocationButton={false}
+        onRegionChangeComplete={(nextRegion: MapRegion) =>
+          setRegion(nextRegion)
+        }
+      >
+        {visibleEvents.map((event) => (
+          <Marker
+            key={event.id}
+            coordinate={event.coordinate}
+            title={event.title}
+            description={event.categories.join(", ")}
+            onPress={() => setSelectedEvent(event)}
+          />
+        ))}
+      </MapView>
+    );
+  };
+
+  // Carte sur ordinateur (Web) avec Leaflet 2.0
+  const renderWebMap = () => {
+    return (
+      <WebLeafletMap
+        events={visibleEvents}
+        center={{ latitude: region.latitude, longitude: region.longitude }}
+        onRegionChange={(nextRegion: MapRegion) => setRegion(nextRegion)}
+        onSelectEvent={(event) => setSelectedEvent(event)}
+      />
+    );
+  };
+
   return (
     <View style={styles.container}>
-      <AppHeader title="Carte" rightIcon="options-outline" />
+      <View style={styles.mapContent}>
+        {Platform.OS === "web" ? renderWebMap() : renderMobileMap()}
 
-      <View style={styles.mapPlaceholder}>
-        <View style={styles.pin1}>
-          <Ionicons name="location" size={28} color={Colors.prune} />
-        </View>
-        <View style={styles.pin2}>
-          <Ionicons name="location" size={22} color={Colors.framboise} />
-        </View>
-        <View style={styles.pin3}>
-          <Ionicons name="location" size={20} color={Colors.orange} />
-        </View>
+        {Platform.OS !== "web" && (
+          <Pressable style={styles.recenterButton} onPress={centerOnUser}>
+            <Ionicons name="navigate" size={20} color="#FFFFFF" />
+          </Pressable>
+        )}
 
-        <View style={styles.mapOverlay}>
-          <Ionicons name="map" size={48} color={Colors.secondaire} style={{ opacity: 0.3 }} />
-          <Text style={styles.mapTitle}>Carte Interactive</Text>
-          <Text style={styles.mapSub}>
-            Visualisez les événements géolocalisés{'\n'}autour de vous.
-          </Text>
-        </View>
-      </View>
+        {selectedEvent && (
+          <View style={styles.eventCard}>
+            <View style={styles.eventInfo}>
+              <Ionicons name="location" size={20} color="#FFD166" />
+              <View>
+                <Text style={styles.eventTitle}>{selectedEvent.title}</Text>
+                <Text style={styles.eventCategories}>
+                  {selectedEvent.categories.join(", ")}
+                </Text>
+              </View>
+            </View>
 
-      <View style={styles.infoCard}>
-        <View style={styles.infoLeft}>
-          <View style={styles.infoIcon}>
-            <Ionicons name="navigate-circle" size={20} color={Colors.prune} />
+            <Pressable
+              style={styles.closeButton}
+              onPress={() => setSelectedEvent(null)}
+            >
+              <Ionicons name="close" size={18} color="#FFFFFF" />
+            </Pressable>
           </View>
-          <View>
-            <Text style={styles.infoTitle}>Rayon actuel : 15 km</Text>
-            <Text style={styles.infoSub}>Mode Gratuit · Passez Premium pour étendre</Text>
-          </View>
-        </View>
-        <Ionicons name="chevron-forward" size={16} color={Colors.contour} />
+        )}
       </View>
-
       <BottomNav />
     </View>
   );
@@ -51,73 +185,61 @@ export default function MapScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.light.background,
+    backgroundColor: "#121212",
   },
-  mapPlaceholder: {
+  mapContent: {
     flex: 1,
-    backgroundColor: '#E9E1E5',
-    margin: Spacing.lg,
-    borderRadius: Radius.xl,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
-  pin1: { position: 'absolute', top: '30%', left: '45%' },
-  pin2: { position: 'absolute', top: '55%', left: '25%' },
-  pin3: { position: 'absolute', top: '40%', left: '65%' },
-  mapOverlay: {
-    alignItems: 'center',
-    gap: Spacing.sm,
-    backgroundColor: 'rgba(250,247,244,0.85)',
-    paddingHorizontal: Spacing.xl,
-    paddingVertical: Spacing.lg,
-    borderRadius: Radius.lg,
+  map: {
+    flex: 1,
   },
-  mapTitle: {
-    fontSize: 18,
-    fontWeight: Typography.bold,
-    color: Colors.encre,
+  recenterButton: {
+    position: "absolute",
+    right: 16,
+    bottom: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FF4D67",
+    elevation: 4,
   },
-  mapSub: {
-    fontSize: Typography.body,
-    color: Colors.secondaire,
-    textAlign: 'center',
-    lineHeight: 22,
-  },
-  infoCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginHorizontal: Spacing.lg,
-    marginBottom: Spacing.md,
-    backgroundColor: Colors.light.surface,
-    borderRadius: Radius.lg,
-    padding: Spacing.md,
+  eventCard: {
+    position: "absolute",
+    left: 16,
+    right: 72,
+    bottom: 24,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#1E1E1E",
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: Colors.contour,
-    ...Shadows.subtle,
+    borderColor: "#2D2D2D",
   },
-  infoLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
+  eventInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
   },
-  infoIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: `${Colors.prune}10`,
-    alignItems: 'center',
-    justifyContent: 'center',
+  eventTitle: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "600",
   },
-  infoTitle: {
-    fontSize: Typography.action,
-    fontWeight: Typography.bold,
-    color: Colors.encre,
-  },
-  infoSub: {
+  eventCategories: {
+    color: "#BBBBBB",
     fontSize: 12,
-    color: Colors.secondaire,
-    marginTop: 2,
+  },
+  closeButton: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "#2D2D2D",
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

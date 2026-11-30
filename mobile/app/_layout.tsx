@@ -3,10 +3,9 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { StyleSheet } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
-import { Colors } from '../constants/theme';
 import { useAuthStore } from '../store/authStore';
+import { styles } from '../styles/app/root-layout.styles';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -49,7 +48,7 @@ export default function RootLayout() {
         <Stack
           screenOptions={{
             headerShown: false,
-            contentStyle: { backgroundColor: Colors.light.background },
+            contentStyle: styles.screenContent,
           }}
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -59,10 +58,3 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.light.background,
-  },
-});

@@ -1,9 +1,10 @@
-import { Controller, Post, Body, Get, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Body, Get, Patch, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { GoogleLoginDto } from './dto/google-login.dto';
+import { CompleteGoogleOnboardingDto } from './dto/complete-google-onboarding.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { User } from '../users/entities/user.entity';
@@ -37,6 +38,17 @@ export class AuthController {
   @ApiResponse({ status: 401, description: 'Jeton Google invalide ou adresse email non vérifiée' })
   async loginWithGoogle(@Body() dto: GoogleLoginDto) {
     return this.authService.loginWithGoogle(dto.idToken);
+  }
+
+  @Patch('me/onboarding')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Enregistrer les centres d’intérêt après une première connexion Google' })
+  async completeGoogleOnboarding(
+    @CurrentUser() user: User,
+    @Body() dto: CompleteGoogleOnboardingDto,
+  ) {
+    return this.authService.completeGoogleOnboarding(user.id_utilisateur, dto);
   }
 
   @Get('me')

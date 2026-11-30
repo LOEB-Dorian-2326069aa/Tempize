@@ -11,7 +11,12 @@ import { useAuthStore } from '../store/authStore';
 WebBrowser.maybeCompleteAuthSession();
 
 export default function RootLayout() {
-  const { isAuthenticated, isHydrated, restoreSession } = useAuthStore();
+  const {
+    isAuthenticated,
+    isHydrated,
+    requiresOnboarding,
+    restoreSession,
+  } = useAuthStore();
   const segments = useSegments();
   const router = useRouter();
 
@@ -23,15 +28,19 @@ export default function RootLayout() {
     if (!isHydrated) return;
 
     const inAuthGroup = segments[0] === '(auth)';
+    const isOnboardingScreen = segments[1] === 'onboarding';
 
     if (!isAuthenticated && !inAuthGroup) {
       // Compte obligatoire : redirection immédiate vers l'authentification
       router.replace('/(auth)/login');
-    } else if (isAuthenticated && inAuthGroup) {
-      // Connecté : accès direct à l'application
-      router.replace('/(tabs)/swipe');
+    } else if (isAuthenticated && inAuthGroup && !isOnboardingScreen) {
+      router.replace(
+        requiresOnboarding
+          ? { pathname: '/(auth)/onboarding', params: { mode: 'google' } }
+          : '/(tabs)/swipe',
+      );
     }
-  }, [isAuthenticated, isHydrated, segments, router]);
+  }, [isAuthenticated, isHydrated, requiresOnboarding, segments, router]);
 
   return (
     <GestureHandlerRootView style={styles.container}>

@@ -3,6 +3,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { WebLeafletMap } from "./WebLeafletMap";
+import BottomNav from "../../components/BottomNav";
 
 type Coordinates = {
   latitude: number;
@@ -146,34 +147,37 @@ export default function MapScreen() {
 
   return (
     <View style={styles.container}>
-      {Platform.OS === "web" ? renderWebMap() : renderMobileMap()}
+      <View style={styles.mapContent}>
+        {Platform.OS === "web" ? renderWebMap() : renderMobileMap()}
 
-      {Platform.OS !== "web" && (
-        <Pressable style={styles.recenterButton} onPress={centerOnUser}>
-          <Ionicons name="navigate" size={20} color="#FFFFFF" />
-        </Pressable>
-      )}
-
-      {selectedEvent && (
-        <View style={styles.eventCard}>
-          <View style={styles.eventInfo}>
-            <Ionicons name="location" size={20} color="#FFD166" />
-            <View>
-              <Text style={styles.eventTitle}>{selectedEvent.title}</Text>
-              <Text style={styles.eventCategories}>
-                {selectedEvent.categories.join(", ")}
-              </Text>
-            </View>
-          </View>
-
-          <Pressable
-            style={styles.closeButton}
-            onPress={() => setSelectedEvent(null)}
-          >
-            <Ionicons name="close" size={18} color="#FFFFFF" />
+        {Platform.OS !== "web" && (
+          <Pressable style={styles.recenterButton} onPress={centerOnUser}>
+            <Ionicons name="navigate" size={20} color="#FFFFFF" />
           </Pressable>
-        </View>
-      )}
+        )}
+
+        {selectedEvent && (
+          <View style={styles.eventCard}>
+            <View style={styles.eventInfo}>
+              <Ionicons name="location" size={20} color="#FFD166" />
+              <View>
+                <Text style={styles.eventTitle}>{selectedEvent.title}</Text>
+                <Text style={styles.eventCategories}>
+                  {selectedEvent.categories.join(", ")}
+                </Text>
+              </View>
+            </View>
+
+            <Pressable
+              style={styles.closeButton}
+              onPress={() => setSelectedEvent(null)}
+            >
+              <Ionicons name="close" size={18} color="#FFFFFF" />
+            </Pressable>
+          </View>
+        )}
+      </View>
+      <BottomNav />
     </View>
   );
 }
@@ -182,6 +186,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#121212",
+  },
+  mapContent: {
+    flex: 1,
   },
   map: {
     flex: 1,

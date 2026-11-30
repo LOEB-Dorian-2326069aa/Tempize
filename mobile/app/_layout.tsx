@@ -43,12 +43,16 @@ async function startTestNotifications() {
 }
 
 export default function RootLayout() {
+<<<<<<< HEAD
   const {
     isAuthenticated,
     isHydrated,
     requiresOnboarding,
     restoreSession,
   } = useAuthStore();
+=======
+  const { isAuthenticated, isHydrated, restoreSession } = useAuthStore();
+>>>>>>> 5058ac45a4744fb3c24389940974d99b0d6b145f
   const segments = useSegments();
   const router = useRouter();
 

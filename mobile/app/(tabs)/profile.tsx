@@ -138,7 +138,7 @@ export default function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={Colors.orange} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.logoutBtn}>
+        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
           <Ionicons name="log-out-outline" size={18} color={Colors.erreur} />
           <Text style={styles.logoutText}>Se déconnecter</Text>
         </TouchableOpacity>

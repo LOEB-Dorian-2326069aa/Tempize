@@ -38,7 +38,6 @@
           "locationWhenInUsePermission": "Tempize utilise votre position pour afficher les événements autour de vous."
         }
       ],
-      "expo-web-browser"
       "expo-web-browser",
       "expo-secure-store"
     ],

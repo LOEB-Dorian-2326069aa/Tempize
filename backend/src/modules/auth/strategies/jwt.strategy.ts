@@ -26,14 +26,22 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: JwtPayload): Promise<User> {
+    console.log('JWT VALIDÉ :', {
+      sub: payload.sub,
+      email: payload.email,
+    });
+
     const user = await this.userRepository.findOne({
       where: { id_utilisateur: payload.sub },
       relations: ['tags'],
     });
 
     if (!user) {
-      throw new UnauthorizedException('Utilisateur introuvable ou session expirée');
+      console.log('UTILISATEUR INTROUVABLE');
+      throw new UnauthorizedException('Utilisateur introuvable');
     }
+
+    console.log('UTILISATEUR AUTHENTIFIÉ :', user.id_utilisateur);
 
     return user;
   }

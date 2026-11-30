@@ -7,8 +7,8 @@ import {
   TouchableOpacity,
   ScrollView,
   StyleSheet,
-  Switch,
   ActivityIndicator,
+  useWindowDimensions,
 } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -31,6 +31,8 @@ const categories = [
 ];
 
 export default function CreateEvent() {
+  const { width } = useWindowDimensions();
+  const wide = width >= 900;
   const [nom, setNom] = useState("");
   const [categorie, setCategorie] = useState("Food & café");
   const [description, setDescription] = useState("");
@@ -228,19 +230,35 @@ export default function CreateEvent() {
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, wide && styles.contentWide]}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.title}>Créer un événement</Text>
+      <View style={styles.header}>
+        <TouchableOpacity accessibilityLabel="Retour" style={styles.headerIcon} onPress={() => router.back()}>
+          <Ionicons name="arrow-back" size={19} color={COLORS.text} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Créer un événement</Text>
+        <TouchableOpacity accessibilityLabel="Fermer" style={styles.headerIcon} onPress={() => router.replace("/(tabs)/events")}>
+          <Ionicons name="close" size={20} color={COLORS.muted} />
+        </TouchableOpacity>
+      </View>
+      <Text style={styles.title}>Les bons moments commencent avec toi.</Text>
       <Text style={styles.subtitle}>
-        Organise une activité et rencontre de nouvelles personnes.
+        Propose une idée. On s'occupe de faire venir les bonnes personnes.
       </Text>
+      <View style={[styles.formLayout, wide && styles.formLayoutWide]}>
+      <View style={styles.formColumn}>
+      <View style={[styles.cover, wide && styles.coverWide]}>
+        <Ionicons name="image-outline" size={32} color={COLORS.muted} />
+        <Text style={styles.coverText}>Photo de couverture</Text>
+        <Text style={styles.smallText}>Ajout de photo non disponible</Text>
+      </View>
 
       <Text style={styles.label}>Nom de l'événement *</Text>
       <TextInput
         style={styles.input}
         placeholder="Café & nouvelles têtes"
-        placeholderTextColor="#777"
+        placeholderTextColor={COLORS.muted}
         value={nom}
         onChangeText={setNom}
       />
@@ -272,14 +290,16 @@ export default function CreateEvent() {
       <TextInput
         style={[styles.input, styles.multiline]}
         placeholder="Décris ton événement..."
-        placeholderTextColor="#777"
+        placeholderTextColor={COLORS.muted}
         value={description}
         onChangeText={setDescription}
         multiline
         textAlignVertical="top"
       />
 
-      <Text style={styles.label}>Date de l'événement *</Text>
+      </View>
+      <View style={styles.formColumn}>
+      <Text style={styles.label}>Date *</Text>
 
       <EventDatePicker
         mode="date"
@@ -289,7 +309,7 @@ export default function CreateEvent() {
 
       <View style={styles.row}>
         <View style={styles.half}>
-          <Text style={styles.label}>Heure de début *</Text>
+          <Text style={styles.label}>Début *</Text>
           <EventDatePicker
             mode="time"
             value={debut}
@@ -298,7 +318,7 @@ export default function CreateEvent() {
         </View>
 
         <View style={styles.half}>
-          <Text style={styles.label}>Heure de fin *</Text>
+          <Text style={styles.label}>Fin *</Text>
           <EventDatePicker
             mode="time"
             value={fin}
@@ -311,7 +331,7 @@ export default function CreateEvent() {
       <TextInput
         style={styles.input}
         placeholder="Nom du lieu, rue, ville..."
-        placeholderTextColor="#777"
+        placeholderTextColor={COLORS.muted}
         value={adresse}
         onChangeText={setAdresse}
       />
@@ -322,7 +342,7 @@ export default function CreateEvent() {
           <TextInput
             style={styles.input}
             placeholder="48.8566"
-            placeholderTextColor="#777"
+            placeholderTextColor={COLORS.muted}
             value={latitude}
             onChangeText={setLatitude}
             keyboardType="numbers-and-punctuation"
@@ -334,7 +354,7 @@ export default function CreateEvent() {
           <TextInput
             style={styles.input}
             placeholder="2.3522"
-            placeholderTextColor="#777"
+            placeholderTextColor={COLORS.muted}
             value={longitude}
             onChangeText={setLongitude}
             keyboardType="numbers-and-punctuation"
@@ -364,6 +384,7 @@ export default function CreateEvent() {
       </View>
 
       <View style={styles.switchRow}>
+        <Ionicons name="people-outline" size={22} color={COLORS.accent} />
         <View style={{ flex: 1 }}>
           <Text style={styles.switchTitle}>
             Visible par la communauté
@@ -373,15 +394,16 @@ export default function CreateEvent() {
           </Text>
         </View>
 
-        <Switch
-          value={visible}
-          onValueChange={setVisible}
-          trackColor={{
-            false: "#444",
-            true: "#FF4D67",
-          }}
-          thumbColor="#FFF"
-        />
+        <TouchableOpacity
+          accessibilityRole="switch"
+          accessibilityLabel="Visible par la communauté"
+          accessibilityState={{ checked: visible }}
+          activeOpacity={0.85}
+          onPress={() => setVisible((previous) => !previous)}
+          style={[styles.toggle, visible && styles.toggleActive]}
+        >
+          <View style={styles.toggleThumb} />
+        </TouchableOpacity>
       </View>
 
       <Text style={styles.label}>Type d'accès *</Text>
@@ -407,6 +429,9 @@ export default function CreateEvent() {
         ))}
       </View>
 
+      </View>
+      </View>
+      <View style={styles.sectionCard}>
       <Text style={styles.sectionTitle}>Connexion Tempize</Text>
       <Text style={styles.smallText}>
         Si tu es déjà connecté, laisse ces champs vides.
@@ -415,7 +440,7 @@ export default function CreateEvent() {
       <TextInput
         style={styles.input}
         placeholder="Adresse email"
-        placeholderTextColor="#777"
+        placeholderTextColor={COLORS.muted}
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"
@@ -425,11 +450,12 @@ export default function CreateEvent() {
       <TextInput
         style={styles.input}
         placeholder="Mot de passe"
-        placeholderTextColor="#777"
+        placeholderTextColor={COLORS.muted}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
       />
+      </View>
 
       <TouchableOpacity
         style={[
@@ -444,12 +470,12 @@ export default function CreateEvent() {
         ) : (
           <>
             <Ionicons
-              name="calendar-outline"
+              name="arrow-up-outline"
               size={20}
               color="#FFF"
             />
             <Text style={styles.buttonText}>
-              Créer l'événement
+              Publier mon événement
             </Text>
           </>
         )}
@@ -460,7 +486,7 @@ export default function CreateEvent() {
           style={[
             styles.messageBox,
             {
-              borderColor: success ? "#4CAF50" : "#FF4D67",
+              borderColor: success ? "#25745C" : "#B72D38",
             },
           ]}
         >
@@ -482,144 +508,55 @@ export default function CreateEvent() {
   );
 }
 
+// Charte Tempize : prune officiel et neutres adaptés au mode sombre.
+const COLORS = {
+  primary: "#931269",
+  background: "#19151A",
+  surface: "#292129",
+  border: "#41343E",
+  text: "#FAF7F4",
+  muted: "#B4A7B0",
+  accent: "#E3A0CD",
+};
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#121212",
-  },
-  content: {
-    padding: 20,
-    paddingBottom: 50,
-  },
-  title: {
-    color: "#FFF",
-    fontSize: 24,
-    fontWeight: "bold",
-    marginBottom: 8,
-  },
-  subtitle: {
-    color: "#999",
-    fontSize: 14,
-    marginBottom: 22,
-  },
-  label: {
-    color: "#DDD",
-    fontSize: 14,
-    fontWeight: "600",
-    marginBottom: 8,
-    marginTop: 17,
-  },
-  input: {
-    backgroundColor: "#1E1E1E",
-    color: "#FFF",
-    borderWidth: 1,
-    borderColor: "#333",
-    borderRadius: 12,
-    padding: 14,
-    fontSize: 14,
-    marginBottom: 5,
-  },
-  multiline: {
-    height: 100,
-  },
-  row: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  half: {
-    flex: 1,
-    minWidth: 0,
-  },
-  rowWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    backgroundColor: "#1E1E1E",
-    borderWidth: 1,
-    borderColor: "#333",
-    borderRadius: 25,
-  },
-  selected: {
-    backgroundColor: "#40212D",
-    borderColor: "#FF4D67",
-  },
-  chipText: {
-    color: "#AAA",
-    fontSize: 13,
-  },
-  selectedText: {
-    color: "#FF4D67",
-    fontWeight: "bold",
-  },
-  switchRow: {
-    marginTop: 24,
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#1E1E1E",
-    padding: 16,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "#333",
-  },
-  switchTitle: {
-    color: "#FFF",
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  smallText: {
-    color: "#888",
-    fontSize: 12,
-    marginTop: 5,
-    marginBottom: 8,
-  },
-  sectionTitle: {
-    color: "#FFF",
-    fontSize: 17,
-    fontWeight: "bold",
-    marginTop: 28,
-    marginBottom: 8,
-  },
-  button: {
-    backgroundColor: "#FF4D67",
-    padding: 17,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 30,
-  },
-  disabledButton: {
-    opacity: 0.6,
-  },
-  buttonText: {
-    color: "#FFF",
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-  messageBox: {
-    backgroundColor: "#1E1E1E",
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 15,
-    marginTop: 20,
-  },
-  messageText: {
-    color: "#FFF",
-    fontSize: 14,
-    textAlign: "center",
-  },
-  backButton: {
-    alignItems: "center",
-    marginTop: 24,
-  },
-  backText: {
-    color: "#FF4D67",
-    fontSize: 15,
-    fontWeight: "bold",
-  },
+  container: { flex: 1, backgroundColor: COLORS.background },
+  content: { width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: 20, paddingTop: 16, paddingBottom: 28 },
+  contentWide: { maxWidth: 1160, paddingHorizontal: 40, paddingTop: 24 },
+  formLayout: { gap: 0 },
+  formLayoutWide: { flexDirection: "row", alignItems: "flex-start", gap: 32 },
+  formColumn: { flex: 1, minWidth: 0 },
+  coverWide: { height: 210 },
+  toggle: { width: 52, height: 32, borderRadius: 16, padding: 4, backgroundColor: COLORS.border, justifyContent: "center", alignItems: "flex-start", flexShrink: 0 },
+  toggleActive: { backgroundColor: COLORS.primary, alignItems: "flex-end" },
+  toggleThumb: { width: 24, height: 24, borderRadius: 12, backgroundColor: "#FFFFFF" },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 20 },
+  headerIcon: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.surface, alignItems: "center", justifyContent: "center" },
+  headerTitle: { flex: 1, color: COLORS.text, fontSize: 15, fontWeight: "700" },
+  title: { color: COLORS.text, fontSize: 27, lineHeight: 31, fontWeight: "800", letterSpacing: -0.6, marginBottom: 6 },
+  subtitle: { color: COLORS.muted, fontSize: 13, lineHeight: 18, marginBottom: 16 },
+  cover: { height: 146, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.surface, alignItems: "center", justifyContent: "center", overflow: "hidden", marginBottom: 4 },
+  coverText: { color: COLORS.text, fontSize: 13, fontWeight: "600", marginTop: 6 },
+  label: { color: COLORS.text, fontSize: 13, fontWeight: "500", marginBottom: 6, marginTop: 14 },
+  input: { backgroundColor: COLORS.surface, color: COLORS.text, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, minHeight: 44, fontSize: 14 },
+  multiline: { minHeight: 88 },
+  row: { flexDirection: "row", gap: 12 },
+  half: { flex: 1, minWidth: 0 },
+  rowWrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
+  chip: { paddingHorizontal: 12, paddingVertical: 8, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border, borderRadius: 22 },
+  selected: { backgroundColor: "#3B2335", borderColor: COLORS.accent },
+  chipText: { color: COLORS.text, fontSize: 12 },
+  selectedText: { color: COLORS.accent, fontWeight: "600" },
+  switchRow: { marginTop: 16, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: COLORS.surface, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border },
+  switchTitle: { color: COLORS.text, fontSize: 13, fontWeight: "600" },
+  smallText: { color: COLORS.muted, fontSize: 12, lineHeight: 17, marginTop: 3 },
+  sectionCard: { marginTop: 18, padding: 14, borderRadius: 12, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border, gap: 9 },
+  sectionTitle: { color: COLORS.text, fontSize: 15, fontWeight: "700" },
+  button: { backgroundColor: COLORS.primary, minHeight: 50, padding: 12, borderRadius: 12, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, marginTop: 18 },
+  disabledButton: { opacity: 0.6 },
+  buttonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
+  messageBox: { backgroundColor: COLORS.surface, borderWidth: 1, borderRadius: 12, padding: 12, marginTop: 12 },
+  messageText: { color: COLORS.text, fontSize: 14, textAlign: "center" },
+  backButton: { alignItems: "center", marginTop: 16, paddingVertical: 10 },
+  backText: { color: COLORS.accent, fontSize: 14, fontWeight: "700" },
 });

@@ -1,4 +1,3 @@
-
 import React, { useCallback, useEffect, useState } from "react";
 import {
   View,
@@ -8,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   ActivityIndicator,
+  useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
@@ -34,6 +34,8 @@ type EventData = {
 };
 
 export default function EditEventScreen() {
+  const { width } = useWindowDimensions();
+  const wide = width >= 900;
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const [nom, setNom] = useState("");
@@ -236,7 +238,7 @@ export default function EditEventScreen() {
   if (chargement) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#FF4D67" />
+        <ActivityIndicator size="large" color={COLORS.primary} />
         <Text style={styles.info}>Chargement de l'événement...</Text>
       </View>
     );
@@ -245,21 +247,20 @@ export default function EditEventScreen() {
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, wide && styles.contentWide]}
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Ionicons name="arrow-back" color="#FFF" size={24} />
+        <TouchableOpacity accessibilityLabel="Retour" style={styles.headerIcon} onPress={() => router.back()}>
+          <Ionicons name="arrow-back" color={COLORS.text} size={19} />
         </TouchableOpacity>
-
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Modifier l'événement</Text>
-          <Text style={styles.subtitle}>
-            Mets à jour les informations de ta sortie.
-          </Text>
-        </View>
+        <Text style={styles.headerTitle}>Modifier l'événement</Text>
+        <TouchableOpacity accessibilityLabel="Fermer" style={styles.headerIcon} onPress={() => router.back()}>
+          <Ionicons name="close" color={COLORS.muted} size={20} />
+        </TouchableOpacity>
       </View>
+      <Text style={styles.title}>Modifie les détails de ton événement.</Text>
+      <Text style={styles.subtitle}>Mets à jour les informations de ta sortie.</Text>
 
       {erreur !== "" && (
         <View style={styles.errorBox}>
@@ -267,13 +268,16 @@ export default function EditEventScreen() {
         </View>
       )}
 
+      <View style={[styles.formLayout, wide && styles.formLayoutWide]}>
+      <View style={[wide && styles.formColumn, wide && styles.columnWide]}>
+      <Text style={styles.sectionTitle}>Informations générales</Text>
       <Text style={styles.label}>Nom de l'événement *</Text>
       <TextInput
         style={styles.input}
         value={nom}
         onChangeText={setNom}
         placeholder="Nom de l'événement"
-        placeholderTextColor="#777"
+        placeholderTextColor={COLORS.muted}
         maxLength={150}
       />
 
@@ -284,10 +288,44 @@ export default function EditEventScreen() {
         onChangeText={setDescription}
         multiline
         textAlignVertical="top"
-        placeholderTextColor="#777"
+        placeholderTextColor={COLORS.muted}
         placeholder="Description"
       />
 
+      <Text style={styles.label}>Nombre de places *</Text>
+      <TextInput
+        style={styles.input}
+        value={places}
+        onChangeText={setPlaces}
+        keyboardType="number-pad"
+      />
+
+      <Text style={styles.label}>Type d'accès *</Text>
+      <View style={styles.rowWrap}>
+        {(["Libre", "Sur validation"] as const).map((item) => (
+          <TouchableOpacity
+            key={item}
+            style={[
+              styles.chip,
+              acces === item && styles.chipSelected,
+            ]}
+            onPress={() => setAcces(item)}
+          >
+            <Text
+              style={[
+                styles.chipText,
+                acces === item && styles.chipTextSelected,
+              ]}
+            >
+              {item}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      </View>
+      <View style={[wide && styles.formColumn, wide && styles.columnWide]}>
+      <Text style={[styles.sectionTitle, !wide && { marginTop: 24 }]}>Date et localisation</Text>
       <Text style={styles.label}>Date de l'événement *</Text>
       <EventDatePicker
         mode="date"
@@ -321,7 +359,7 @@ export default function EditEventScreen() {
         value={adresse}
         onChangeText={setAdresse}
         placeholder="Adresse de l'événement"
-        placeholderTextColor="#777"
+        placeholderTextColor={COLORS.muted}
       />
 
       <View style={styles.row}>
@@ -332,7 +370,7 @@ export default function EditEventScreen() {
             value={latitude}
             onChangeText={setLatitude}
             keyboardType="numbers-and-punctuation"
-            placeholderTextColor="#777"
+            placeholderTextColor={COLORS.muted}
           />
         </View>
 
@@ -343,42 +381,15 @@ export default function EditEventScreen() {
             value={longitude}
             onChangeText={setLongitude}
             keyboardType="numbers-and-punctuation"
-            placeholderTextColor="#777"
+            placeholderTextColor={COLORS.muted}
           />
         </View>
       </View>
 
-      <Text style={styles.label}>Nombre de places *</Text>
-      <TextInput
-        style={styles.input}
-        value={places}
-        onChangeText={setPlaces}
-        keyboardType="number-pad"
-      />
-
-      <Text style={styles.label}>Type d'accès *</Text>
-      <View style={styles.row}>
-        {(["Libre", "Sur validation"] as const).map((item) => (
-          <TouchableOpacity
-            key={item}
-            style={[
-              styles.chip,
-              acces === item && styles.chipSelected,
-            ]}
-            onPress={() => setAcces(item)}
-          >
-            <Text
-              style={[
-                styles.chipText,
-                acces === item && styles.chipTextSelected,
-              ]}
-            >
-              {item}
-            </Text>
-          </TouchableOpacity>
-        ))}
+      </View>
       </View>
 
+      <View style={[styles.actions, wide && styles.actionsWide]}>
       <TouchableOpacity
         style={[
           styles.saveButton,
@@ -405,124 +416,53 @@ export default function EditEventScreen() {
       >
         <Text style={styles.cancelText}>Annuler</Text>
       </TouchableOpacity>
+      </View>
     </ScrollView>
   );
 }
 
+const COLORS = {
+  primary: "#931269",
+  background: "#19151A",
+  surface: "#292129",
+  border: "#41343E",
+  text: "#FAF7F4",
+  muted: "#B4A7B0",
+  accent: "#E3A0CD",
+};
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#171218",
-  },
-  center: {
-    flex: 1,
-    backgroundColor: "#171218",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 15,
-  },
-  content: {
-    padding: 20,
-    paddingBottom: 60,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 15,
-    marginBottom: 24,
-  },
-  title: {
-    fontSize: 23,
-    fontWeight: "bold",
-    color: "#FFF",
-  },
-  subtitle: {
-    color: "#AAA",
-    fontSize: 13,
-    marginTop: 5,
-  },
-  info: {
-    color: "#AAA",
-  },
-  label: {
-    color: "#DDD",
-    fontSize: 14,
-    fontWeight: "600",
-    marginTop: 20,
-    marginBottom: 9,
-  },
-  input: {
-    backgroundColor: "#261E27",
-    borderColor: "#493748",
-    borderWidth: 1,
-    borderRadius: 13,
-    padding: 15,
-    color: "#FFF",
-    fontSize: 15,
-  },
-  multiline: {
-    height: 110,
-  },
-  row: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  half: {
-    flex: 1,
-    minWidth: 0,
-  },
-  chip: {
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    borderRadius: 25,
-    borderWidth: 1,
-    borderColor: "#493748",
-    backgroundColor: "#261E27",
-  },
-  chipSelected: {
-    backgroundColor: "#40212D",
-    borderColor: "#FF4D67",
-  },
-  chipText: {
-    color: "#AAA",
-    fontWeight: "600",
-  },
-  chipTextSelected: {
-    color: "#FF4D67",
-  },
-  saveButton: {
-    backgroundColor: "#FF4D67",
-    borderRadius: 15,
-    padding: 18,
-    marginTop: 35,
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 10,
-  },
-  saveText: {
-    color: "#FFF",
-    fontSize: 15,
-    fontWeight: "bold",
-  },
-  cancelButton: {
-    alignItems: "center",
-    padding: 17,
-    marginTop: 10,
-  },
-  cancelText: {
-    color: "#AAA",
-    fontSize: 15,
-  },
-  errorBox: {
-    backgroundColor: "#40212D",
-    borderColor: "#FF4D67",
-    borderWidth: 1,
-    padding: 14,
-    borderRadius: 12,
-  },
-  errorText: {
-    color: "#FF9AAC",
-    fontSize: 14,
-  },
+  container: { flex: 1, backgroundColor: COLORS.background },
+  content: { width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: 20, paddingTop: 16, paddingBottom: 28 },
+  contentWide: { maxWidth: 1160, paddingHorizontal: 40, paddingTop: 24 },
+  formLayout: { gap: 0 },
+  formLayoutWide: { flexDirection: "row", alignItems: "flex-start", gap: 32 },
+  formColumn: { flex: 1, minWidth: 0 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 20 },
+  headerIcon: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.surface, alignItems: "center", justifyContent: "center" },
+  headerTitle: { flex: 1, color: COLORS.text, fontSize: 15, fontWeight: "700" },
+  title: { color: COLORS.text, fontSize: 27, lineHeight: 31, fontWeight: "800", letterSpacing: -0.6, marginBottom: 6 },
+  subtitle: { color: COLORS.muted, fontSize: 13, lineHeight: 18, marginBottom: 16 },
+  label: { color: COLORS.text, fontSize: 13, fontWeight: "500", marginBottom: 6, marginTop: 14 },
+  input: { backgroundColor: COLORS.surface, color: COLORS.text, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, minHeight: 44, fontSize: 14 },
+  row: { flexDirection: "row", gap: 12 },
+  half: { flex: 1, minWidth: 0 },
+  rowWrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
+  chip: { paddingHorizontal: 12, paddingVertical: 8, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border, borderRadius: 22 },
+  chipText: { color: COLORS.text, fontSize: 12 },
+  sectionTitle: { color: COLORS.text, fontSize: 15, fontWeight: "700" },
+  center: { flex: 1, backgroundColor: COLORS.background, alignItems: "center", justifyContent: "center", gap: 15 },
+  info: { color: COLORS.muted },
+  columnWide: { padding: 20, borderWidth: 1, borderColor: COLORS.border, borderRadius: 16 },
+  multiline: { minHeight: 125 },
+  chipSelected: { backgroundColor: "#3B2335", borderColor: COLORS.accent },
+  chipTextSelected: { color: COLORS.accent, fontWeight: "600" },
+  actions: { gap: 10, marginTop: 24 },
+  actionsWide: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "flex-start" },
+  saveButton: { backgroundColor: COLORS.primary, minHeight: 50, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  saveText: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
+  cancelButton: { minHeight: 50, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, alignItems: "center", justifyContent: "center" },
+  cancelText: { color: COLORS.muted, fontSize: 15 },
+  errorBox: { backgroundColor: "#392129", borderColor: "#B72D38", borderWidth: 1, padding: 12, borderRadius: 12, marginBottom: 16 },
+  errorText: { color: "#FFB2B7", fontSize: 14 },
 });

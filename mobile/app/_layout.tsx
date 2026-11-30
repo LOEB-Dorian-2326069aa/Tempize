@@ -28,7 +28,7 @@ export default function RootLayout() {
     if (!isHydrated) return;
 
     const inAuthGroup = segments[0] === '(auth)';
-    const isOnboardingScreen = segments[1] === 'onboarding';
+    const isOnboardingScreen = segments.join('/') === '(auth)/onboarding';
 
     if (!isAuthenticated && !inAuthGroup) {
       // Compte obligatoire : redirection immédiate vers l'authentification

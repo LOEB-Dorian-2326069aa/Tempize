@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import {
-  LeafletMap,
+  Map as LeafletMap,
   TileLayer,
   Marker,
   LayerGroup,

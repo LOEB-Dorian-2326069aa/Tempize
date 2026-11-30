@@ -1,79 +1,56 @@
+import type { CSSProperties } from 'react';
 import { StyleSheet } from 'react-native';
-import { Colors, Spacing, Typography, Radius, Shadows } from '../../constants/theme';
+import { Colors, Spacing, Radius, Shadows } from '../../constants/theme';
+
+export const webMapStyle: CSSProperties = {
+  border: 'none',
+  width: '100%',
+  height: '100%',
+};
 
 export const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.light.background,
   },
-  mapPlaceholder: {
+  mapArea: {
     flex: 1,
-    backgroundColor: '#E9E1E5',
-    margin: Spacing.lg,
-    borderRadius: Radius.xl,
-    overflow: 'hidden',
+    position: 'relative',
+  },
+  map: {
+    flex: 1,
+  },
+  recenterButton: {
+    position: 'absolute',
+    right: Spacing.lg,
+    bottom: 84,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: Colors.prune,
+    ...Shadows.subtle,
   },
-  pin1: { position: 'absolute', top: '30%', left: '45%' },
-  pin2: { position: 'absolute', top: '55%', left: '25%' },
-  pin3: { position: 'absolute', top: '40%', left: '65%' },
-  mapOverlay: {
-    alignItems: 'center',
-    gap: Spacing.sm,
-    backgroundColor: 'rgba(250,247,244,0.85)',
-    paddingHorizontal: Spacing.xl,
-    paddingVertical: Spacing.lg,
-    borderRadius: Radius.lg,
-  },
-  mapIcon: {
-    opacity: 0.3,
-  },
-  mapTitle: {
-    fontSize: 18,
-    fontWeight: Typography.bold,
-    color: Colors.encre,
-  },
-  mapSub: {
-    fontSize: Typography.body,
-    color: Colors.secondaire,
-    textAlign: 'center',
-    lineHeight: 22,
-  },
-  infoCard: {
+  radiusCard: {
+    position: 'absolute',
+    left: Spacing.lg,
+    right: Spacing.lg,
+    bottom: Spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginHorizontal: Spacing.lg,
-    marginBottom: Spacing.md,
+    justifyContent: 'center',
+    gap: Spacing.sm,
     backgroundColor: Colors.light.surface,
-    borderRadius: Radius.lg,
-    padding: Spacing.md,
+    paddingVertical: Spacing.md,
+    borderRadius: Radius.md,
     borderWidth: 1,
     borderColor: Colors.contour,
     ...Shadows.subtle,
   },
-  infoLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-  },
-  infoIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: `${Colors.prune}10`,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  infoTitle: {
-    fontSize: Typography.action,
-    fontWeight: Typography.bold,
+  radiusText: {
     color: Colors.encre,
-  },
-  infoSub: {
-    fontSize: 12,
-    color: Colors.secondaire,
-    marginTop: 2,
+    fontSize: 13,
+    fontWeight: '500',
   },
 });

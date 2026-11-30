@@ -78,6 +78,24 @@ export const styles = StyleSheet.create({
     fontSize: Typography.meta,
     flex: 1,
   },
+  nameInputGroup: {
+    gap: Spacing.xs,
+  },
+  nameInputLabel: {
+    color: Colors.encre,
+    fontSize: Typography.meta,
+    fontWeight: Typography.medium,
+  },
+  nameInput: {
+    backgroundColor: Colors.light.surface,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.contour,
+    paddingHorizontal: Spacing.md,
+    height: 54,
+    color: Colors.encre,
+    fontSize: Typography.body,
+  },
   tagsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

@@ -8,6 +8,7 @@ import {
   ScrollView,
   Platform,
   Image,
+  TextInput,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -42,15 +43,24 @@ export default function OnboardingScreen() {
     prenom?: string;
     nom?: string;
     pseudo?: string;
-    email: string;
-    password: string;
+    email?: string;
+    password?: string;
     bio?: string;
+    mode?: string;
   }>();
 
-  const { register, isLoading, error, clearError } = useAuthStore();
+  const {
+    register,
+    completeGoogleOnboarding,
+    user,
+    isLoading,
+    error,
+    clearError,
+  } = useAuthStore();
 
   const [availableTags, setAvailableTags] = useState<TagItem[]>(DEFAULT_TAGS);
-  const [selectedTagIds, setSelectedTagIds] = useState<number[]>([2, 4]); // par défaut quelques-uns sélectionnés
+  const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
+  const [displayName, setDisplayName] = useState(user?.prenom || params.prenom || '');
   const [localError, setLocalError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -78,22 +88,31 @@ export default function OnboardingScreen() {
     setLocalError(null);
     clearError();
 
+    const trimmedDisplayName = displayName.trim();
+    if (trimmedDisplayName.length < 2 || trimmedDisplayName.length > 50) {
+      setLocalError('Le prénom affiché doit contenir entre 2 et 50 caractères.');
+      return;
+    }
+
     if (selectedTagIds.length === 0) {
       setLocalError('Veuillez sélectionner au moins un centre d’intérêt.');
       return;
     }
 
     try {
-      const userPrenom = params.prenom || params.nom || params.pseudo || 'Utilisateur';
-      await register({
-        prenom: userPrenom,
-        nom: userPrenom,
-        pseudo: userPrenom,
-        email: params.email || '',
-        mot_de_passe: params.password || '',
-        bio: params.bio,
-        tag_ids: selectedTagIds,
-      });
+      if (params.mode === 'google') {
+        await completeGoogleOnboarding(trimmedDisplayName, selectedTagIds);
+      } else {
+        await register({
+          prenom: trimmedDisplayName,
+          nom: params.nom || trimmedDisplayName,
+          pseudo: params.pseudo || trimmedDisplayName,
+          email: params.email || '',
+          mot_de_passe: params.password || '',
+          bio: params.bio,
+          tag_ids: selectedTagIds,
+        });
+      }
 
       // Redirection vers le flux de swipe
       router.replace('/(tabs)/swipe');
@@ -122,9 +141,9 @@ export default function OnboardingScreen() {
               />
             </View>
             <Text style={styles.stepBadge}>Étape 2 sur 2</Text>
-            <Text style={styles.title}>Vos Centres d'Intérêt</Text>
+            <Text style={styles.title}>Personnalisez votre profil</Text>
             <Text style={styles.subtitle}>
-              Sélectionnez les activités qui vous plaisent pour recevoir des suggestions adaptées à vos goûts !
+              Choisissez le prénom affiché sur votre profil et les activités qui vous plaisent.
             </Text>
           </View>
         </View>
@@ -135,6 +154,23 @@ export default function OnboardingScreen() {
             <Text style={styles.errorText}>{displayError}</Text>
           </View>
         )}
+
+        <View style={styles.nameInputGroup}>
+          <Text style={styles.nameInputLabel}>Prénom affiché</Text>
+          <TextInput
+            style={styles.nameInput}
+            value={displayName}
+            onChangeText={(value) => {
+              setDisplayName(value);
+              if (localError) setLocalError(null);
+            }}
+            placeholder="Ex. Alex"
+            autoCapitalize="words"
+            autoCorrect={false}
+            maxLength={50}
+            accessibilityLabel="Prénom affiché sur le profil"
+          />
+        </View>
 
         {/* Grille de Chips / Tags */}
         <View style={styles.tagsGrid}>
@@ -198,6 +234,24 @@ const styles = StyleSheet.create({
   },
   header: {
     marginBottom: Spacing.lg,
+  },
+  nameInputGroup: {
+    gap: Spacing.xs,
+  },
+  nameInputLabel: {
+    color: Colors.encre,
+    fontSize: Typography.meta,
+    fontWeight: Typography.medium,
+  },
+  nameInput: {
+    height: 50,
+    paddingHorizontal: Spacing.md,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.contour,
+    backgroundColor: Colors.light.surface,
+    color: Colors.encre,
+    fontSize: Typography.body,
   },
   backButton: {
     width: 40,

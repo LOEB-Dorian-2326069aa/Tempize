@@ -14,8 +14,6 @@ import BottomNav from '../../components/BottomNav';
 import { Colors, Spacing, Typography, Radius, Shadows } from '../../constants/theme';
 import { useAuthStore } from '../../store/authStore';
 
-const INTERESTS = ['Sport', 'Jeux de société', 'Musique', 'Randonnée', 'Bar', 'Culture'];
-
 const MENU_SECTIONS = [
   {
     title: 'Mon compte',
@@ -38,6 +36,7 @@ const MENU_SECTIONS = [
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, isAuthenticated, logout } = useAuthStore();
+  const profileName = user?.prenom?.trim() || 'Mon profil';
 
   const handleLogout = async () => {
     try {
@@ -65,9 +64,9 @@ export default function ProfileScreen() {
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.userName}>Lucas Martin</Text>
+          <Text style={styles.userName}>{profileName}</Text>
           <Text style={styles.userBio}>
-            Passionné de jeux de société et de sorties sportives 🧗
+            {user?.bio?.trim() || 'Ajoutez une biographie à votre profil.'}
           </Text>
 
           <View style={styles.memberBadge}>
@@ -96,11 +95,17 @@ export default function ProfileScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Mes centres d'intérêt</Text>
           <View style={styles.tagsWrap}>
-            {INTERESTS.map((tag) => (
-              <View key={tag} style={styles.tagPill}>
-                <Text style={styles.tagText}>{tag}</Text>
-              </View>
-            ))}
+            {user?.tags?.length ? (
+              user.tags.map((tag) => (
+                <View key={tag.id_tag} style={styles.tagPill}>
+                  <Text style={styles.tagText}>{tag.libelle}</Text>
+                </View>
+              ))
+            ) : (
+              <Text style={styles.emptyTagsText}>
+                Aucun centre d’intérêt sélectionné.
+              </Text>
+            )}
           </View>
         </View>
 

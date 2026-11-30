@@ -2,14 +2,14 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   TouchableOpacity,
   ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AppHeader from '../../components/AppHeader';
 import BottomNav from '../../components/BottomNav';
-import { Colors, Spacing, Typography, Radius, Shadows } from '../../constants/theme';
+import { Colors } from '../../constants/theme';
+import { styles } from '../../styles/tabs/events.styles';
 
 const MOCK_EVENTS = [
   {
@@ -135,142 +135,3 @@ export default function EventsScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.light.background,
-  },
-  switcher: {
-    flexDirection: 'row',
-    marginHorizontal: Spacing.lg,
-    marginVertical: Spacing.md,
-    backgroundColor: Colors.contour,
-    borderRadius: Radius.md,
-    padding: 3,
-  },
-  switcherBtn: {
-    flex: 1,
-    paddingVertical: 10,
-    alignItems: 'center',
-    borderRadius: Radius.sm + 2,
-  },
-  switcherBtnActive: {
-    backgroundColor: Colors.light.surface,
-    ...Shadows.subtle,
-  },
-  switcherText: {
-    fontSize: Typography.action,
-    fontWeight: Typography.medium,
-    color: Colors.secondaire,
-  },
-  switcherTextActive: {
-    color: Colors.encre,
-    fontWeight: Typography.bold,
-  },
-  scroll: { flex: 1 },
-  scrollContent: {
-    padding: Spacing.lg,
-    flexGrow: 1,
-  },
-  list: { gap: Spacing.md },
-  eventCard: {
-    backgroundColor: Colors.light.surface,
-    borderRadius: Radius.lg,
-    padding: Spacing.md,
-    gap: Spacing.sm,
-    borderWidth: 1,
-    borderColor: Colors.contour,
-    ...Shadows.subtle,
-  },
-  eventCardTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  categoryPill: {
-    backgroundColor: `${Colors.prune}12`,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: Radius.pill,
-  },
-  categoryPillText: {
-    fontSize: Typography.meta,
-    fontWeight: Typography.bold,
-    color: Colors.prune,
-  },
-  statutBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: Radius.pill,
-  },
-  statutConfirme: { backgroundColor: Colors.confirmeBackground },
-  statutAttente: { backgroundColor: `${Colors.orange}18` },
-  statutText: { fontSize: Typography.meta, fontWeight: Typography.bold },
-  statutConfirmeText: { color: Colors.confirme },
-  statutAttenteText: { color: Colors.orange },
-  eventTitle: {
-    fontSize: Typography.cardTitle,
-    fontWeight: Typography.bold,
-    color: Colors.encre,
-  },
-  eventMeta: { gap: 6 },
-  eventMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  eventMetaText: {
-    fontSize: Typography.body,
-    color: Colors.secondaire,
-  },
-  eventCardFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 4,
-    paddingTop: Spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: Colors.contour,
-  },
-  inscritsText: {
-    fontSize: 13,
-    color: Colors.secondaire,
-    fontWeight: Typography.medium,
-  },
-  emptyState: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.md,
-    paddingVertical: Spacing.xxl,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: Typography.bold,
-    color: Colors.encre,
-    textAlign: 'center',
-  },
-  emptySubtitle: {
-    fontSize: Typography.body,
-    color: Colors.secondaire,
-    textAlign: 'center',
-    lineHeight: 22,
-    maxWidth: 280,
-  },
-  createBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: Colors.prune,
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    borderRadius: Radius.md,
-    marginTop: Spacing.sm,
-  },
-  createBtnText: {
-    color: Colors.white,
-    fontWeight: Typography.bold,
-    fontSize: Typography.action,
-  },
-});

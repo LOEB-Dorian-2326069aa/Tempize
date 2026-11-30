@@ -2,7 +2,9 @@ import { create } from 'zustand';
 import { api, setAuthToken } from '../services/api';
 import {
   readAuthToken,
+  readGoogleOnboardingRequired,
   removeAuthToken,
+  saveGoogleOnboardingRequired,
   saveAuthToken,
 } from '../services/authSessionStorage';
 
@@ -28,6 +30,7 @@ interface AuthState {
   user: UserProfile | null;
   token: string | null;
   isAuthenticated: boolean;
+  requiresOnboarding: boolean;
   isHydrated: boolean;
   isLoading: boolean;
   error: string | null;
@@ -35,7 +38,8 @@ interface AuthState {
 
   restoreSession: () => Promise<void>;
   login: (email: string, mot_de_passe: string) => Promise<void>;
-  googleLogin: (idToken: string) => Promise<void>;
+  googleLogin: (idToken: string) => Promise<boolean>;
+  completeGoogleOnboarding: (prenom: string, tagIds: number[]) => Promise<void>;
   register: (data: {
     prenom: string;
     nom?: string;
@@ -55,6 +59,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   token: null,
   isAuthenticated: false,
+  requiresOnboarding: false,
   isHydrated: false,
   isLoading: false,
   error: null,
@@ -65,13 +70,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (get().isHydrated) return;
 
     try {
-      const token = await readAuthToken();
+      const [token, requiresOnboarding] = await Promise.all([
+        readAuthToken(),
+        readGoogleOnboardingRequired(),
+      ]);
       if (get().isHydrated) return;
 
       setAuthToken(token);
       set({
         token,
         isAuthenticated: Boolean(token),
+        requiresOnboarding: Boolean(token && requiresOnboarding),
         isHydrated: true,
       });
     } catch (error) {
@@ -83,6 +92,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         token: null,
         user: null,
         isAuthenticated: false,
+        requiresOnboarding: false,
         isHydrated: true,
         error: 'Impossible de restaurer la session. Reconnecte-toi.',
       });
@@ -96,12 +106,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         '/auth/login',
         { email, mot_de_passe },
       );
+      await saveGoogleOnboardingRequired(false);
       await saveAuthToken(res.access_token);
       setAuthToken(res.access_token);
       set({
         token: res.access_token,
         user: res.user,
         isAuthenticated: true,
+        requiresOnboarding: false,
         isHydrated: true,
         isLoading: false,
       });
@@ -114,19 +126,41 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   googleLogin: async (idToken: string) => {
     set({ isLoading: true, error: null });
     try {
-      const res = await api.post<{ access_token: string; user: UserProfile }>(
+      const res = await api.post<{
+        access_token: string;
+        user: UserProfile;
+        requiresOnboarding: boolean;
+      }>(
         '/auth/google',
         { idToken },
       );
+      await saveGoogleOnboardingRequired(res.requiresOnboarding);
       await saveAuthToken(res.access_token);
       setAuthToken(res.access_token);
       set({
         token: res.access_token,
         user: res.user,
         isAuthenticated: true,
+        requiresOnboarding: res.requiresOnboarding,
         isHydrated: true,
         isLoading: false,
       });
+      return res.requiresOnboarding;
+    } catch (err: any) {
+      set({ error: err.message, isLoading: false });
+      throw err;
+    }
+  },
+
+  completeGoogleOnboarding: async (prenom: string, tagIds: number[]) => {
+    set({ isLoading: true, error: null });
+    try {
+      const user = await api.patch<UserProfile>('/auth/me/onboarding', {
+        prenom,
+        tag_ids: tagIds,
+      });
+      await saveGoogleOnboardingRequired(false);
+      set({ user, requiresOnboarding: false, isLoading: false });
     } catch (err: any) {
       set({ error: err.message, isLoading: false });
       throw err;
@@ -145,12 +179,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           longitude: loc.longitude,
         },
       );
+      await saveGoogleOnboardingRequired(false);
       await saveAuthToken(res.access_token);
       setAuthToken(res.access_token);
       set({
         token: res.access_token,
         user: res.user,
         isAuthenticated: true,
+        requiresOnboarding: false,
         isHydrated: true,
         isLoading: false,
       });
@@ -167,6 +203,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       user: null,
       token: null,
       isAuthenticated: false,
+      requiresOnboarding: false,
       isHydrated: true,
     });
   },

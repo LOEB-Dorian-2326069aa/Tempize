@@ -33,7 +33,7 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="map"
-        options={{ title: 'Carte', href: null }}
+        options={{ title: 'Carte' }}
       />
     </Tabs>
   );

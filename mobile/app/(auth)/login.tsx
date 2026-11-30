@@ -67,7 +67,13 @@ export default function LoginScreen() {
       }
 
       googleLogin(idToken)
-        .then(() => router.replace('/(tabs)/swipe'))
+        .then((requiresOnboarding) => {
+          router.replace(
+            requiresOnboarding
+              ? { pathname: '/(auth)/onboarding', params: { mode: 'google' } }
+              : '/(tabs)/swipe',
+          );
+        })
         .catch((err: Error) => {
           setLocalError(err.message || 'La connexion Google a échoué.');
         })

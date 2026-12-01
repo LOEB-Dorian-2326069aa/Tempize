@@ -107,6 +107,13 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: Colors.light.background },
           }}
         >
+          <Stack.Screen
+            name="create-event"
+            options={{
+              title: "Créer un événement",
+              headerShown: true,
+            }}
+          />
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="+not-found" options={{ headerShown: true, title: 'Page introuvable' }} />
         </Stack>

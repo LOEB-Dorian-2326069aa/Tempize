@@ -31,7 +31,7 @@ const TABS: TabItem[] = [
     label: 'Créer',
     icon: 'add-circle-outline',
     iconActive: 'add-circle',
-    route: '/(tabs)/create',
+    route: '/create-event',
   },
   {
     name: 'map',

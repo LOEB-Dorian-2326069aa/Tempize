@@ -99,23 +99,6 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={styles.container}>
-      <StatusBar style="light" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: '#121212' },
-        }}
-      >
-        <Stack.Screen
-          name="create-event"
-          options={{
-            title: "Créer un événement",
-            headerShown: true,
-          }}
-        />
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="+not-found" options={{ headerShown: true, title: 'Page introuvable' }} />
-      </Stack>
       <SafeAreaProvider>
         <StatusBar style="dark" />
         <Stack
@@ -124,6 +107,13 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: Colors.light.background },
           }}
         >
+          <Stack.Screen
+            name="create-event"
+            options={{
+              title: "Créer un événement",
+              headerShown: true,
+            }}
+          />
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="+not-found" options={{ headerShown: true, title: 'Page introuvable' }} />
         </Stack>

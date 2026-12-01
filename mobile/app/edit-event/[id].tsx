@@ -11,8 +11,11 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import EventDatePicker from "../../components/EventDatePicker";
+import EventLocationPicker from "../../components/EventLocationPicker";
+import type { EventCoordinates } from "../../components/EventLocationMap.types";
+import BottomNav from "../../components/BottomNav";
+import { useAuthStore } from "../../store/authStore";
 
 const API_URL = (
   process.env.EXPO_PUBLIC_API_URL ??
@@ -37,12 +40,14 @@ export default function EditEventScreen() {
   const { width } = useWindowDimensions();
   const wide = width >= 900;
   const { id } = useLocalSearchParams<{ id: string }>();
+  const token = useAuthStore((state) => state.token);
+  const defaultLocation = useAuthStore((state) => state.location);
 
   const [nom, setNom] = useState("");
   const [description, setDescription] = useState("");
   const [adresse, setAdresse] = useState("");
-  const [latitude, setLatitude] = useState("");
-  const [longitude, setLongitude] = useState("");
+  const [adresseInitiale, setAdresseInitiale] = useState("");
+  const [location, setLocation] = useState<EventCoordinates | null>(null);
   const [places, setPlaces] = useState("6");
   const [acces, setAcces] = useState<
     "Libre" | "Sur validation"
@@ -62,8 +67,6 @@ export default function EditEventScreen() {
     setErreur("");
 
     try {
-      const token = await AsyncStorage.getItem("tempize_token");
-
       if (!token) {
         throw new Error("Connecte-toi pour modifier cet événement.");
       }
@@ -87,8 +90,19 @@ export default function EditEventScreen() {
       setNom(event.titre ?? "");
       setDescription(event.description ?? "");
       setAdresse(event.adresse ?? "");
-      setLatitude(String(event.latitude ?? ""));
-      setLongitude(String(event.longitude ?? ""));
+      setAdresseInitiale(event.adresse ?? "");
+      const latitude = Number(event.latitude);
+      const longitude = Number(event.longitude);
+      setLocation(
+        Number.isFinite(latitude) &&
+          latitude >= -90 &&
+          latitude <= 90 &&
+          Number.isFinite(longitude) &&
+          longitude >= -180 &&
+          longitude <= 180
+          ? { latitude, longitude }
+          : null,
+      );
       setPlaces(String(event.nb_places_max ?? 6));
 
       setAcces(
@@ -119,7 +133,7 @@ export default function EditEventScreen() {
     } finally {
       setChargement(false);
     }
-  }, [id]);
+  }, [id, token]);
 
   useEffect(() => {
     if (id) {
@@ -147,21 +161,14 @@ export default function EditEventScreen() {
     }
 
     const nbPlaces = Number(places);
-    const lat = Number(latitude.replace(",", "."));
-    const lon = Number(longitude.replace(",", "."));
 
     if (!Number.isInteger(nbPlaces) || nbPlaces < 2 || nbPlaces > 1000) {
       setErreur("Choisis entre 2 et 1000 places.");
       return;
     }
 
-    if (
-      !latitude.trim() || !longitude.trim() ||
-      !Number.isFinite(lat) || !Number.isFinite(lon) ||
-      lat < -90 || lat > 90 ||
-      lon < -180 || lon > 180
-    ) {
-      setErreur("Les coordonnées GPS sont invalides.");
+    if (!location) {
+      setErreur("Choisis le point du lieu sur la carte.");
       return;
     }
 
@@ -183,8 +190,6 @@ export default function EditEventScreen() {
     setEnregistrement(true);
 
     try {
-      const token = await AsyncStorage.getItem("tempize_token");
-
       if (!token) {
         throw new Error("Session expirée. Reconnecte-toi.");
       }
@@ -193,8 +198,8 @@ export default function EditEventScreen() {
         titre: nom.trim(),
         description: description.trim(),
         adresse: adresse.trim(),
-        latitude: lat,
-        longitude: lon,
+        latitude: location.latitude,
+        longitude: location.longitude,
         date_debut: dateDebut.toISOString(),
         date_fin: dateFin.toISOString(),
         nb_places_max: nbPlaces,
@@ -237,19 +242,23 @@ export default function EditEventScreen() {
 
   if (chargement) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.info}>Chargement de l'événement...</Text>
+      <View style={styles.screen}>
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+          <Text style={styles.info}>Chargement de l'événement...</Text>
+        </View>
+        <BottomNav />
       </View>
     );
   }
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={[styles.content, wide && styles.contentWide]}
-      keyboardShouldPersistTaps="handled"
-    >
+    <View style={styles.screen}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={[styles.content, wide && styles.contentWide]}
+        keyboardShouldPersistTaps="handled"
+      >
       <View style={styles.header}>
         <TouchableOpacity accessibilityLabel="Retour" style={styles.headerIcon} onPress={() => router.back()}>
           <Ionicons name="arrow-back" color={COLORS.text} size={19} />
@@ -357,34 +366,21 @@ export default function EditEventScreen() {
       <TextInput
         style={styles.input}
         value={adresse}
-        onChangeText={setAdresse}
+        onChangeText={(value) => {
+          setAdresse(value);
+          if (value.trim() !== adresseInitiale.trim()) {
+            setLocation(null);
+          }
+        }}
         placeholder="Adresse de l'événement"
         placeholderTextColor={COLORS.muted}
       />
 
-      <View style={styles.row}>
-        <View style={styles.half}>
-          <Text style={styles.label}>Latitude *</Text>
-          <TextInput
-            style={styles.input}
-            value={latitude}
-            onChangeText={setLatitude}
-            keyboardType="numbers-and-punctuation"
-            placeholderTextColor={COLORS.muted}
-          />
-        </View>
-
-        <View style={styles.half}>
-          <Text style={styles.label}>Longitude *</Text>
-          <TextInput
-            style={styles.input}
-            value={longitude}
-            onChangeText={setLongitude}
-            keyboardType="numbers-and-punctuation"
-            placeholderTextColor={COLORS.muted}
-          />
-        </View>
-      </View>
+      <EventLocationPicker
+        value={location}
+        initialLocation={location ?? defaultLocation}
+        onChange={setLocation}
+      />
 
       </View>
       </View>
@@ -417,7 +413,9 @@ export default function EditEventScreen() {
         <Text style={styles.cancelText}>Annuler</Text>
       </TouchableOpacity>
       </View>
-    </ScrollView>
+      </ScrollView>
+      <BottomNav />
+    </View>
   );
 }
 
@@ -432,6 +430,7 @@ const COLORS = {
 };
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   container: { flex: 1, backgroundColor: COLORS.background },
   content: { width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: 20, paddingTop: 16, paddingBottom: 28 },
   contentWide: { maxWidth: 1160, paddingHorizontal: 40, paddingTop: 24 },

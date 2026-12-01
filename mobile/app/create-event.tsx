@@ -12,8 +12,11 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import EventDatePicker from "../components/EventDatePicker";
+import EventLocationPicker from "../components/EventLocationPicker";
+import type { EventCoordinates } from "../components/EventLocationMap.types";
+import BottomNav from "../components/BottomNav";
+import { useAuthStore } from "../store/authStore";
 
 const API_URL = (
   process.env.EXPO_PUBLIC_API_URL ??
@@ -33,6 +36,8 @@ const categories = [
 export default function CreateEvent() {
   const { width } = useWindowDimensions();
   const wide = width >= 900;
+  const token = useAuthStore((state) => state.token);
+  const initialLocation = useAuthStore((state) => state.location);
   const [nom, setNom] = useState("");
   const [categorie, setCategorie] = useState("Food & café");
   const [description, setDescription] = useState("");
@@ -48,47 +53,15 @@ export default function CreateEvent() {
     return d;
   });
   const [adresse, setAdresse] = useState("");
-  const [latitude, setLatitude] = useState("");
-  const [longitude, setLongitude] = useState("");
+  const [location, setLocation] = useState<EventCoordinates | null>(null);
   const [places, setPlaces] = useState("6");
   const [participation, setParticipation] = useState("Gratuit");
   const [visible, setVisible] = useState(true);
   const [acces, setAcces] = useState<"Libre" | "Sur validation">("Libre");
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
-
-  // Connexion si aucun token n'est disponible
-  const connecter = async (): Promise<string> => {
-    const response = await fetch(`${API_URL}/auth/login`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email: email.trim(),
-        mot_de_passe: password,
-      }),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok || !data.access_token) {
-      throw new Error(
-        Array.isArray(data.message)
-          ? data.message.join(", ")
-          : data.message || "Identifiants incorrects."
-      );
-    }
-
-    const token: string = data.access_token;
-    await AsyncStorage.setItem("tempize_token", token);
-
-    return token;
-  };
 
   const publier = async () => {
     if (loading) return;
@@ -99,9 +72,14 @@ export default function CreateEvent() {
     if (
       !nom.trim() ||
       !description.trim() ||
-      !adresse.trim() 
+      !adresse.trim()
     ) {
       setMessage("Remplis tous les champs obligatoires.");
+      return;
+    }
+
+    if (!location) {
+      setMessage("Choisis le point du lieu sur la carte.");
       return;
     }
 
@@ -131,44 +109,19 @@ export default function CreateEvent() {
       return;
     }
 
-    const lat = Number(latitude.replace(",", "."));
-    const lon = Number(longitude.replace(",", "."));
-
-    if (
-      !latitude.trim() ||
-      !longitude.trim() ||
-      !Number.isFinite(lat) ||
-      !Number.isFinite(lon) ||
-      lat < -90 ||
-      lat > 90 ||
-      lon < -180 ||
-      lon > 180
-    ) {
-      setMessage("Renseigne des coordonnées GPS valides.");
-      return;
-    }
-
     setLoading(true);
 
     try {
-      let token = await AsyncStorage.getItem("tempize_token");
-
       if (!token) {
-        if (!email.trim() || !password) {
-          throw new Error(
-            "Renseigne ton email et ton mot de passe."
-          );
-        }
-
-        token = await connecter();
+        throw new Error("Ta session est introuvable. Reconnecte-toi puis réessaie.");
       }
 
       const evenement = {
         titre: nom.trim(),
         description: description.trim(),
         adresse: adresse.trim(),
-        latitude: lat,
-        longitude: lon,
+        latitude: location.latitude,
+        longitude: location.longitude,
         date_debut: dateDebut.toISOString(),
         date_fin: dateFin.toISOString(),
         nb_places_max: nbPlaces,
@@ -177,38 +130,25 @@ export default function CreateEvent() {
         tag_ids: [],
       };
 
-      const envoyer = (jwt: string) =>
-        fetch(`${API_URL}/events`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${jwt}`,
-          },
-          body: JSON.stringify(evenement),
-        });
-
-      let response = await envoyer(token);
-
-      // Reconnexion si le token n'est plus valable
-      if (response.status === 401) {
-        await AsyncStorage.removeItem("tempize_token");
-
-        if (!email.trim() || !password) {
-          throw new Error(
-            "Session expirée. Reconnecte-toi pour publier."
-          );
-        }
-
-        token = await connecter();
-        response = await envoyer(token);
-      }
-
-      const result = await response.json();
+      const response = await fetch(`${API_URL}/events`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(evenement),
+      });
+      const result = await response.json().catch(() => null);
 
       if (!response.ok) {
-        const erreur = Array.isArray(result.message)
-          ? result.message.join(", ")
-          : result.message || "Impossible de créer l'événement.";
+        if (response.status === 401) {
+          throw new Error("Ta session a expiré. Reconnecte-toi pour publier.");
+        }
+
+        const apiMessage = result?.message;
+        const erreur = Array.isArray(apiMessage)
+          ? apiMessage.join(", ")
+          : apiMessage || "Impossible de créer l'événement.";
 
         throw new Error(`Erreur ${response.status} : ${erreur}`);
       }
@@ -228,11 +168,12 @@ export default function CreateEvent() {
   };
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={[styles.content, wide && styles.contentWide]}
-      keyboardShouldPersistTaps="handled"
-    >
+    <View style={styles.screen}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={[styles.content, wide && styles.contentWide]}
+        keyboardShouldPersistTaps="handled"
+      >
       <View style={styles.header}>
         <TouchableOpacity accessibilityLabel="Retour" style={styles.headerIcon} onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={19} color={COLORS.text} />
@@ -336,31 +277,11 @@ export default function CreateEvent() {
         onChangeText={setAdresse}
       />
 
-      <View style={styles.row}>
-        <View style={styles.half}>
-          <Text style={styles.label}>Latitude *</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="48.8566"
-            placeholderTextColor={COLORS.muted}
-            value={latitude}
-            onChangeText={setLatitude}
-            keyboardType="numbers-and-punctuation"
-          />
-        </View>
-
-        <View style={styles.half}>
-          <Text style={styles.label}>Longitude *</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="2.3522"
-            placeholderTextColor={COLORS.muted}
-            value={longitude}
-            onChangeText={setLongitude}
-            keyboardType="numbers-and-punctuation"
-          />
-        </View>
-      </View>
+      <EventLocationPicker
+        value={location}
+        initialLocation={initialLocation}
+        onChange={setLocation}
+      />
 
       <View style={styles.row}>
         <View style={styles.half}>
@@ -431,32 +352,6 @@ export default function CreateEvent() {
 
       </View>
       </View>
-      <View style={styles.sectionCard}>
-      <Text style={styles.sectionTitle}>Connexion Tempize</Text>
-      <Text style={styles.smallText}>
-        Si tu es déjà connecté, laisse ces champs vides.
-      </Text>
-
-      <TextInput
-        style={styles.input}
-        placeholder="Adresse email"
-        placeholderTextColor={COLORS.muted}
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
-      />
-
-      <TextInput
-        style={styles.input}
-        placeholder="Mot de passe"
-        placeholderTextColor={COLORS.muted}
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-      />
-      </View>
-
       <TouchableOpacity
         style={[
           styles.button,
@@ -504,7 +399,9 @@ export default function CreateEvent() {
           </Text>
         </TouchableOpacity>
       )}
-    </ScrollView>
+      </ScrollView>
+      <BottomNav />
+    </View>
   );
 }
 
@@ -520,6 +417,7 @@ const COLORS = {
 };
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   container: { flex: 1, backgroundColor: COLORS.background },
   content: { width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: 20, paddingTop: 16, paddingBottom: 28 },
   contentWide: { maxWidth: 1160, paddingHorizontal: 40, paddingTop: 24 },

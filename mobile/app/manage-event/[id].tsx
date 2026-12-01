@@ -17,7 +17,8 @@ import {
   useLocalSearchParams,
   useFocusEffect,
 } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import BottomNav from "../../components/BottomNav";
+import { useAuthStore } from "../../store/authStore";
 
 const API_URL = (
   process.env.EXPO_PUBLIC_API_URL ??
@@ -132,8 +133,8 @@ function lireActualite(contenu: string) {
 
 export default function ManageEventScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-
   const { width } = useWindowDimensions();
+  const token = useAuthStore((state) => state.token);
 
   const isDesktop = width >= 900;
   const isTablet = width >= 600 && width < 900;
@@ -168,10 +169,6 @@ export default function ManageEventScreen() {
       setErreur("");
 
       try {
-        const token = await AsyncStorage.getItem(
-          "tempize_token"
-        );
-
         if (!token) {
           throw new Error(
             "Tu dois être connecté pour gérer cet événement."
@@ -242,7 +239,7 @@ export default function ManageEventScreen() {
         }
       }
     },
-    [id]
+    [id, token]
   );
 
   useFocusEffect(
@@ -288,10 +285,6 @@ export default function ManageEventScreen() {
     setPublication(true);
 
     try {
-      const token = await AsyncStorage.getItem(
-        "tempize_token"
-      );
-
       if (!token) {
         throw new Error(
           "Session expirée. Reconnecte-toi."
@@ -373,34 +366,40 @@ export default function ManageEventScreen() {
 
   if (chargement) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator
-          size="large"
-          color="#E58BC4"
-        />
-        <Text style={styles.secondary}>
-          Chargement de l'événement...
-        </Text>
+      <View style={styles.screen}>
+        <View style={styles.center}>
+          <ActivityIndicator
+            size="large"
+            color="#E58BC4"
+          />
+          <Text style={styles.secondary}>
+            Chargement de l'événement...
+          </Text>
+        </View>
+        <BottomNav />
       </View>
     );
   }
 
   if (!evenement) {
     return (
-      <View style={styles.center}>
-        <Ionicons
-          name="alert-circle-outline"
-          size={42}
-          color="#FF4D67"
-        />
+      <View style={styles.screen}>
+        <View style={styles.center}>
+          <Ionicons
+            name="alert-circle-outline"
+            size={42}
+            color="#FF4D67"
+          />
 
-        <Text style={styles.errorText}>
-          {erreur || "Événement introuvable."}
-        </Text>
+          <Text style={styles.errorText}>
+            {erreur || "Événement introuvable."}
+          </Text>
 
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text style={styles.link}>Retour</Text>
-        </TouchableOpacity>
+          <TouchableOpacity onPress={() => router.back()}>
+            <Text style={styles.link}>Retour</Text>
+          </TouchableOpacity>
+        </View>
+        <BottomNav />
       </View>
     );
   }
@@ -695,16 +694,17 @@ export default function ManageEventScreen() {
   );
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={[
-        styles.content,
-        isMobile && styles.contentMobile,
-        isTablet && styles.contentTablet,
-      ]}
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-    >
+    <View style={styles.screen}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={[
+          styles.content,
+          isMobile && styles.contentMobile,
+          isTablet && styles.contentTablet,
+        ]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
       {/* En-tête */}
       <View style={styles.header}>
         <TouchableOpacity
@@ -846,11 +846,16 @@ export default function ManageEventScreen() {
           </View>
         )}
       </View>
-    </ScrollView>
+      </ScrollView>
+      <BottomNav />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
 
   container: {
     flex: 1,

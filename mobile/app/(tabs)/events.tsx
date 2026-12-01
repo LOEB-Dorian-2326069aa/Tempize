@@ -11,7 +11,8 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import BottomNav from "../../components/BottomNav";
+import { useAuthStore } from "../../store/authStore";
 
 const API_URL = (
   process.env.EXPO_PUBLIC_API_URL ??
@@ -32,6 +33,7 @@ type Evenement = {
   image_url?: string;
 };
 export default function EventsScreen() {
+  const token = useAuthStore((state) => state.token);
   const [activeTab, setActiveTab] = useState<
     "joined" | "organized"
   >("organized");
@@ -46,11 +48,9 @@ export default function EventsScreen() {
     setErreur("");
 
     try {
-      const token = await AsyncStorage.getItem("tempize_token");
-
       if (!token) {
         setMesEvenements([]);
-        setErreur("Connecte-toi pour voir tes événements.");
+        setErreur("Ta session est introuvable. Reconnecte-toi pour voir tes événements.");
         return;
       }
 
@@ -93,7 +93,7 @@ export default function EventsScreen() {
     } finally {
       setChargement(false);
     }
-  }, []);
+  }, [token]);
 
   useFocusEffect(
     useCallback(() => {
@@ -404,6 +404,7 @@ export default function EventsScreen() {
           </View>
         )}
       </ScrollView>
+      <BottomNav />
     </View>
   );
 }
